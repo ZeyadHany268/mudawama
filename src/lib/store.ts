@@ -1,0 +1,252 @@
+import { useSyncExternalStore } from 'react';
+import type { Entry, Habit, Settings, SyncSettings } from './types';
+import * as db from './db';
+import { seedHabits } from './seed';
+import { entryIndex, type EntryIndex } from './stats';
+import { todayKey } from './dates';
+
+export interface AppState {
+  ready: boolean;
+  habits: Habit[];
+  entries: Entry[];
+  index: EntryIndex;
+  settings: Settings;
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  theme: 'dark',
+  name: '',
+  threshold: 0.7,
+  sync: { url: '', anonKey: '', email: '' },
+  lastSyncAt: null
+};
+
+let state: AppState = {
+  ready: false,
+  habits: [],
+  entries: [],
+  index: new Map(),
+  settings: DEFAULT_SETTINGS
+};
+
+const listeners = new Set<() => void>();
+let pushHook: (() => void) | null = null;
+
+export function setPushHook(fn: (() => void) | null) {
+  pushHook = fn;
+}
+
+function notify(next: Partial<AppState>) {
+  state = { ...state, ...next };
+  listeners.forEach((l) => l());
+}
+
+function subscribe(fn: () => void) {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
+export function getState(): AppState {
+  return state;
+}
+
+export function useStore(): AppState {
+  return useSyncExternalStore(subscribe, getState, getState);
+}
+
+function uid(prefix: string): string {
+  const rnd = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  return `${prefix}-${rnd}`;
+}
+
+export async function initStore(): Promise<void> {
+  const [habits, entries, settings] = await Promise.all([
+    db.getAll<Habit>(db.STORE_HABITS),
+    db.getAll<Entry>(db.STORE_ENTRIES),
+    db.getMeta<Settings>('settings')
+  ]);
+
+  let habitList = habits.filter((h) => !h.deleted);
+  if (!habitList.length) {
+    habitList = seedHabits();
+    await db.putMany(db.STORE_HABITS, habitList);
+  }
+  habitList.sort((a, b) => a.sort - b.sort);
+
+  notify({
+    ready: true,
+    habits: habitList,
+    entries,
+    index: entryIndex(entries),
+    settings: { ...DEFAULT_SETTINGS, ...(settings ?? {}), sync: { ...DEFAULT_SETTINGS.sync, ...(settings?.sync ?? {}) } }
+  });
+}
+
+async function persistEntry(entry: Entry) {
+  await db.put(db.STORE_ENTRIES, entry);
+  const rest = state.entries.filter((e) => e.id !== entry.id);
+  const entries = [...rest, entry];
+  notify({ entries, index: entryIndex(entries) });
+  pushHook?.();
+}
+
+async function persistHabit(habit: Habit) {
+  await db.put(db.STORE_HABITS, habit);
+  const rest = state.habits.filter((h) => h.id !== habit.id);
+  const habits = [...rest, habit].sort((a, b) => a.sort - b.sort);
+  notify({ habits });
+  pushHook?.();
+}
+
+export function entryValue(habitId: string, date: string): number {
+  return state.index.get(`${habitId}|${date}`) ?? 0;
+}
+
+export async function setEntryValue(habitId: string, date: string, value: number): Promise<void> {
+  const now = new Date().toISOString();
+  await persistEntry({
+    id: `${habitId}|${date}`,
+    habitId,
+    date,
+    value: Math.max(0, value),
+    deleted: false,
+    updatedAt: now
+  });
+}
+
+export async function toggleEntry(habit: Habit, date: string): Promise<void> {
+  const current = entryValue(habit.id, date);
+  const target = Math.max(1, habit.target);
+  await setEntryValue(habit.id, date, current >= target ? 0 : target);
+}
+
+export async function bumpEntry(habit: Habit, date: string, delta: number): Promise<void> {
+  const current = entryValue(habit.id, date);
+  const target = Math.max(1, habit.target);
+  const next = Math.min(target, current + delta);
+  await setEntryValue(habit.id, date, next);
+}
+
+export async function createHabit(input: Omit<Habit, 'id' | 'createdAt' | 'updatedAt' | 'deleted' | 'sort' | 'archived'>): Promise<Habit> {
+  const now = new Date().toISOString();
+  const sort = state.habits.reduce((max, h) => Math.max(max, h.sort), -1) + 1;
+  const habit: Habit = {
+    ...input,
+    id: uid('h'),
+    sort,
+    archived: false,
+    deleted: false,
+    createdAt: now,
+    updatedAt: now
+  };
+  await persistHabit(habit);
+  return habit;
+}
+
+export async function updateHabit(id: string, patch: Partial<Habit>): Promise<void> {
+  const habit = state.habits.find((h) => h.id === id);
+  if (!habit) return;
+  await persistHabit({ ...habit, ...patch, id, updatedAt: new Date().toISOString() });
+}
+
+export async function archiveHabit(id: string, archived: boolean): Promise<void> {
+  await updateHabit(id, { archived });
+}
+
+export async function deleteHabit(id: string): Promise<void> {
+  const habit = state.habits.find((h) => h.id === id);
+  if (habit) {
+    await db.put(db.STORE_HABITS, { ...habit, deleted: true, archived: true, updatedAt: new Date().toISOString() });
+  }
+  const now = new Date().toISOString();
+  const gone: Entry[] = state.entries
+    .filter((e) => e.habitId === id && !e.deleted)
+    .map((e) => ({ ...e, deleted: true, value: 0, updatedAt: now }));
+  await db.putMany(db.STORE_ENTRIES, gone);
+  const habits = state.habits.filter((h) => h.id !== id);
+  const entries = state.entries.map((e) => gone.find((g) => g.id === e.id) ?? e);
+  notify({ habits, entries, index: entryIndex(entries) });
+  pushHook?.();
+}
+
+export async function moveHabit(id: string, dir: -1 | 1): Promise<void> {
+  const list = [...state.habits].sort((a, b) => a.sort - b.sort);
+  const i = list.findIndex((h) => h.id === id);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= list.length) return;
+  const now = new Date().toISOString();
+  const a = { ...list[i], sort: j, updatedAt: now };
+  const b = { ...list[j], sort: i, updatedAt: now };
+  await db.putMany(db.STORE_HABITS, [a, b]);
+  const habits = state.habits.map((h) => (h.id === a.id ? a : h.id === b.id ? b : h)).sort((x, y) => x.sort - y.sort);
+  notify({ habits });
+  pushHook?.();
+}
+
+export type SettingsPatch = Partial<Omit<Settings, 'sync'>> & { sync?: Partial<SyncSettings> };
+
+export async function updateSettings(patch: SettingsPatch): Promise<void> {
+  const settings: Settings = {
+    theme: patch.theme ?? state.settings.theme,
+    name: patch.name ?? state.settings.name,
+    threshold: patch.threshold ?? state.settings.threshold,
+    lastSyncAt: patch.lastSyncAt !== undefined ? patch.lastSyncAt : state.settings.lastSyncAt,
+    sync: { ...state.settings.sync, ...(patch.sync ?? {}) }
+  };
+  await db.setMeta('settings', settings);
+  notify({ settings });
+}
+
+export function exportData(): string {
+  return JSON.stringify(
+    {
+      app: 'mudawama',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      habits: state.habits,
+      entries: state.entries,
+      settings: { name: state.settings.name, threshold: state.settings.threshold }
+    },
+    null,
+    2
+  );
+}
+
+export async function importData(raw: string): Promise<{ habits: number; entries: number }> {
+  const parsed = JSON.parse(raw) as { habits?: Habit[]; entries?: Entry[] };
+  const habits = (parsed.habits ?? []).filter((h) => h && h.id && h.name);
+  const entries = (parsed.entries ?? []).filter((e) => e && e.id && e.habitId && e.date);
+  if (!habits.length) throw new Error('الملف مفيهوش عادات');
+  await db.putMany(db.STORE_HABITS, habits);
+  await db.putMany(db.STORE_ENTRIES, entries);
+  const merged = new Map(state.habits.map((h) => [h.id, h]));
+  for (const h of habits) merged.set(h.id, h);
+  const entryMap = new Map(state.entries.map((e) => [e.id, e]));
+  for (const e of entries) entryMap.set(e.id, e);
+  const entryList = [...entryMap.values()];
+  notify({
+    habits: [...merged.values()].sort((a, b) => a.sort - b.sort),
+    entries: entryList,
+    index: entryIndex(entryList)
+  });
+  pushHook?.();
+  return { habits: habits.length, entries: entries.length };
+}
+
+export async function replaceAll(habits: Habit[], entries: Entry[]): Promise<void> {
+  await db.putMany(db.STORE_HABITS, habits);
+  await db.putMany(db.STORE_ENTRIES, entries);
+  notify({ habits: habits.sort((a, b) => a.sort - b.sort), entries, index: entryIndex(entries) });
+}
+
+export async function resetEverything(): Promise<void> {
+  await db.clearAll();
+  const habits = seedHabits();
+  await db.putMany(db.STORE_HABITS, habits);
+  notify({ habits, entries: [], index: new Map(), settings: DEFAULT_SETTINGS });
+}
+
+export function todaysProgress(habits: Habit[], index: EntryIndex) {
+  const date = todayKey();
+  return { date, habits, index };
+}

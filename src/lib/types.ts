@@ -1,0 +1,59 @@
+export type HabitKind = 'prayer' | 'dhikr' | 'quran' | 'custom';
+
+export interface Habit {
+  id: string;
+  name: string;
+  kind: HabitKind;
+  icon: string;
+  color: string;
+  target: number;
+  sort: number;
+  archived: boolean;
+  deleted: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Entry {
+  id: string;
+  habitId: string;
+  date: string;
+  value: number;
+  deleted: boolean;
+  updatedAt: string;
+}
+
+export interface SyncSettings {
+  url: string;
+  anonKey: string;
+  email: string;
+}
+
+export interface Settings {
+  theme: 'dark' | 'light';
+  name: string;
+  threshold: number;
+  sync: SyncSettings;
+  lastSyncAt: string | null;
+}
+
+export const KINDS: { id: HabitKind; label: string }[] = [
+  { id: 'prayer', label: 'فرض' },
+  { id: 'dhikr', label: 'ذكر' },
+  { id: 'quran', label: 'قرآن' },
+  { id: 'custom', label: 'عادة' }
+];
+
+export const KIND_COLOR: Record<HabitKind, string> = {
+  prayer: '#34d399',
+  dhikr: '#60a5fa',
+  quran: '#f5b544',
+  custom: '#a78bfa'
+};
+
+export const KIND_LABEL: Record<HabitKind, string> = {
+  prayer: 'الفرائض',
+  dhikr: 'الأذكار',
+  quran: 'القرآن',
+  custom: 'عاداتك'
+};

@@ -1,0 +1,39 @@
+-- مُداومة: الجداول والسياسات المطلوبة
+create table if not exists public.habits (
+  id text primary key,
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  name text not null,
+  kind text not null default 'custom',
+  icon text not null default '',
+  color text not null default '#34d399',
+  target int not null default 1,
+  sort int not null default 0,
+  archived boolean not null default false,
+  deleted boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.entries (
+  id text primary key,
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  habit_id text not null,
+  date date not null,
+  value int not null default 0,
+  deleted boolean not null default false,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.habits enable row level security;
+alter table public.entries enable row level security;
+
+drop policy if exists "own habits" on public.habits;
+create policy "own habits" on public.habits
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+drop policy if exists "own entries" on public.entries;
+create policy "own entries" on public.entries
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+create index if not exists habits_user_idx on public.habits(user_id);
+create index if not exists entries_user_idx on public.entries(user_id);
