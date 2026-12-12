@@ -51,3 +51,23 @@ create policy "own entries" on public.entries
 
 create index if not exists habits_user_idx on public.habits(user_id);
 create index if not exists entries_user_idx on public.entries(user_id);
+
+create table if not exists public.quran_progress (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  surah int not null,
+  ayah int not null,
+  page int not null default 1,
+  juz int not null default 1,
+  surah_name text not null default '',
+  updated_at timestamptz not null default now()
+);
+
+grant select, insert, update on table public.quran_progress to authenticated;
+revoke all on table public.quran_progress from anon;
+alter table public.quran_progress enable row level security;
+
+drop policy if exists "own quran" on public.quran_progress;
+create policy "own quran" on public.quran_progress
+  for all to authenticated
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);

@@ -1,8 +1,9 @@
 const DB_NAME = 'mudawama';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 export const STORE_HABITS = 'habits';
 export const STORE_ENTRIES = 'entries';
 export const STORE_META = 'meta';
+export const STORE_CACHE = 'cache';
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 
@@ -15,6 +16,7 @@ function openDb(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains(STORE_HABITS)) db.createObjectStore(STORE_HABITS, { keyPath: 'id' });
       if (!db.objectStoreNames.contains(STORE_ENTRIES)) db.createObjectStore(STORE_ENTRIES, { keyPath: 'id' });
       if (!db.objectStoreNames.contains(STORE_META)) db.createObjectStore(STORE_META, { keyPath: 'key' });
+      if (!db.objectStoreNames.contains(STORE_CACHE)) db.createObjectStore(STORE_CACHE, { keyPath: 'key' });
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
@@ -71,10 +73,11 @@ export async function setMeta(key: string, value: unknown): Promise<void> {
 export async function clearAll(): Promise<void> {
   const db = await openDb();
   return new Promise((resolve, reject) => {
-    const tx = db.transaction([STORE_HABITS, STORE_ENTRIES, STORE_META], 'readwrite');
+    const tx = db.transaction([STORE_HABITS, STORE_ENTRIES, STORE_META, STORE_CACHE], 'readwrite');
     tx.objectStore(STORE_HABITS).clear();
     tx.objectStore(STORE_ENTRIES).clear();
     tx.objectStore(STORE_META).clear();
+    tx.objectStore(STORE_CACHE).clear();
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
   });

@@ -64,7 +64,27 @@ create policy "own entries" on public.entries
   with check (auth.uid() = user_id);
 
 create index if not exists habits_user_idx on public.habits(user_id);
-create index if not exists entries_user_idx on public.entries(user_id);`;
+create index if not exists entries_user_idx on public.entries(user_id);
+
+create table if not exists public.quran_progress (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  surah int not null,
+  ayah int not null,
+  page int not null default 1,
+  juz int not null default 1,
+  surah_name text not null default '',
+  updated_at timestamptz not null default now()
+);
+
+grant select, insert, update on table public.quran_progress to authenticated;
+revoke all on table public.quran_progress from anon;
+alter table public.quran_progress enable row level security;
+
+drop policy if exists "own quran" on public.quran_progress;
+create policy "own quran" on public.quran_progress
+  for all to authenticated
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);`;
 
 function cfg() {
   return getState().settings.sync;
@@ -213,6 +233,16 @@ interface HabitRow {
   updated_at: string;
 }
 
+interface QuranRow {
+  user_id: string;
+  surah: number;
+  ayah: number;
+  page: number;
+  juz: number;
+  surah_name: string;
+  updated_at: string;
+}
+
 interface EntryRow {
   id: string;
   habit_id: string;
@@ -238,10 +268,10 @@ async function fetchAll<T>(table: string, session: Session): Promise<T[]> {
   return out;
 }
 
-async function pushRows(table: string, rows: unknown[], session: Session): Promise<void> {
+async function pushRows(table: string, rows: unknown[], session: Session, conflict = 'id'): Promise<void> {
   for (let i = 0; i < rows.length; i += 200) {
     const chunk = rows.slice(i, i + 200);
-    const res = await fetch(`${base()}/rest/v1/${table}?on_conflict=id`, {
+    const res = await fetch(`${base()}/rest/v1/${table}?on_conflict=${conflict}`, {
       method: 'POST',
       headers: { ...headers(session), Prefer: 'resolution=merge-duplicates,return=minimal' },
       body: JSON.stringify(chunk)
@@ -266,7 +296,28 @@ export async function syncNow(): Promise<SyncResult> {
     const session = await ensureSession();
     const state = getState();
 
-    const [remoteHabits, remoteEntries] = await Promise.all([fetchAll<HabitRow>('habits', session), fetchAll<EntryRow>('entries', session)]);
+    const [remoteHabits, remoteEntries, remoteQuran] = await Promise.all([
+      fetchAll<HabitRow>('habits', session),
+      fetchAll<EntryRow>('entries', session),
+      fetchAll<QuranRow>('quran_progress', session)
+    ]);
+
+    const quranRow = remoteQuran[0];
+    if (quranRow) {
+      const localQuran = getState().settings.quran;
+      if (!localQuran || new Date(quranRow.updated_at).getTime() > new Date(localQuran.updatedAt).getTime()) {
+        await updateSettings({
+          quran: {
+            surah: quranRow.surah,
+            ayah: quranRow.ayah,
+            page: quranRow.page,
+            juz: quranRow.juz,
+            surahName: quranRow.surah_name,
+            updatedAt: quranRow.updated_at
+          }
+        });
+      }
+    }
 
     const localHabits = new Map(state.habits.map((h) => [h.id, h]));
     const localEntries = new Map(state.entries.map((e) => [e.id, e]));
@@ -340,6 +391,16 @@ export async function syncNow(): Promise<SyncResult> {
 
     await pushRows('habits', habitRows, session);
     await pushRows('entries', entryRows, session);
+
+    const quran = getState().settings.quran;
+    if (quran) {
+      await pushRows(
+        'quran_progress',
+        [{ user_id: session.user_id, surah: quran.surah, ayah: quran.ayah, page: quran.page, juz: quran.juz, surah_name: quran.surahName, updated_at: quran.updatedAt }],
+        session,
+        'user_id'
+      );
+    }
 
     const at = new Date().toISOString();
     await updateSettings({ lastSyncAt: at });

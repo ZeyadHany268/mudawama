@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { Entry, Habit, Settings, SyncSettings } from './types';
+import type { Entry, Habit, PrayerPrefs, Settings, SyncSettings } from './types';
 import * as db from './db';
 import { seedHabits } from './seed';
 import { entryIndex, type EntryIndex } from './stats';
@@ -18,7 +18,10 @@ export const DEFAULT_SETTINGS: Settings = {
   name: '',
   threshold: 0.7,
   sync: { url: '', anonKey: '', email: '' },
-  lastSyncAt: null
+  lastSyncAt: null,
+  quran: null,
+  prayer: { lat: 30.0444, lon: 31.2357, city: 'القاهرة', method: 5, notify: {} },
+  welcomed: false
 };
 
 let state: AppState = {
@@ -78,7 +81,12 @@ export async function initStore(): Promise<void> {
     habits: habitList,
     entries,
     index: entryIndex(entries),
-    settings: { ...DEFAULT_SETTINGS, ...(settings ?? {}), sync: { ...DEFAULT_SETTINGS.sync, ...(settings?.sync ?? {}) } }
+    settings: {
+      ...DEFAULT_SETTINGS,
+      ...(settings ?? {}),
+      sync: { ...DEFAULT_SETTINGS.sync, ...(settings?.sync ?? {}) },
+      prayer: { ...DEFAULT_SETTINGS.prayer, ...(settings?.prayer ?? {}), notify: { ...(settings?.prayer?.notify ?? {}) } }
+    }
   });
 }
 
@@ -183,7 +191,7 @@ export async function moveHabit(id: string, dir: -1 | 1): Promise<void> {
   pushHook?.();
 }
 
-export type SettingsPatch = Partial<Omit<Settings, 'sync'>> & { sync?: Partial<SyncSettings> };
+export type SettingsPatch = Partial<Omit<Settings, 'sync' | 'prayer'>> & { sync?: Partial<SyncSettings>; prayer?: Partial<PrayerPrefs> };
 
 export async function updateSettings(patch: SettingsPatch): Promise<void> {
   const settings: Settings = {
@@ -191,6 +199,9 @@ export async function updateSettings(patch: SettingsPatch): Promise<void> {
     name: patch.name ?? state.settings.name,
     threshold: patch.threshold ?? state.settings.threshold,
     lastSyncAt: patch.lastSyncAt !== undefined ? patch.lastSyncAt : state.settings.lastSyncAt,
+    quran: patch.quran !== undefined ? patch.quran : state.settings.quran,
+    prayer: { ...state.settings.prayer, ...(patch.prayer ?? {}), notify: { ...state.settings.prayer.notify, ...(patch.prayer?.notify ?? {}) } },
+    welcomed: patch.welcomed ?? state.settings.welcomed,
     sync: { ...state.settings.sync, ...(patch.sync ?? {}) }
   };
   await db.setMeta('settings', settings);
@@ -231,6 +242,11 @@ export async function importData(raw: string): Promise<{ habits: number; entries
   });
   pushHook?.();
   return { habits: habits.length, entries: entries.length };
+}
+
+export async function saveQuran(progress: Settings['quran']): Promise<void> {
+  await updateSettings({ quran: progress });
+  pushHook?.();
 }
 
 export async function replaceAll(habits: Habit[], entries: Entry[]): Promise<void> {

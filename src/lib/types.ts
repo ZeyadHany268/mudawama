@@ -29,12 +29,32 @@ export interface SyncSettings {
   email: string;
 }
 
+export interface QuranProgress {
+  surah: number;
+  ayah: number;
+  page: number;
+  juz: number;
+  surahName: string;
+  updatedAt: string;
+}
+
+export interface PrayerPrefs {
+  lat: number;
+  lon: number;
+  city: string;
+  method: number;
+  notify: Record<string, boolean>;
+}
+
 export interface Settings {
   theme: 'dark' | 'light';
   name: string;
   threshold: number;
   sync: SyncSettings;
   lastSyncAt: string | null;
+  quran: QuranProgress | null;
+  prayer: PrayerPrefs;
+  welcomed: boolean;
 }
 
 export const KINDS: { id: HabitKind; label: string }[] = [

@@ -10,11 +10,14 @@ import {
 } from './lib/stats';
 import { arabicDate, greeting, hijriDate, todayKey, WEEK_SHORT } from './lib/dates';
 import { KIND_COLOR, KIND_LABEL, KINDS, type Habit, type HabitKind } from './lib/types';
-import { Bars, Check, Heatmap, IconChart, IconGear, IconList, IconToday, Ring, Sheet, Spark, Toast } from './components';
+import { Bars, Check, Heatmap, IconBook, IconChart, IconGear, IconList, IconToday, Ring, Sheet, Spark, Toast } from './components';
 import { Glyph, GLYPH_KEYS } from './Glyph';
 import * as sync from './lib/sync';
+import { PrayerCard } from './PrayerCard';
+import { QuranScreen } from './QuranScreen';
+import { AdhkarSheet } from './AdhkarSheet';
 
-type Tab = 'today' | 'insights' | 'habits' | 'settings';
+type Tab = 'today' | 'quran' | 'insights' | 'habits' | 'settings';
 
 const ICONS = GLYPH_KEYS;
 const COLORS = ['#34d399', '#60a5fa', '#f5b544', '#a78bfa', '#f472b6', '#fb923c'];
@@ -72,9 +75,9 @@ function HabitRow({ habit, state, onToggle, onBump, onOpen }: {
   );
 }
 
-function TodayScreen({ state, onToggle, onBump, onOpen, onAdd }: {
+function TodayScreen({ state, onToggle, onBump, onOpen, onAdd, onAccount }: {
   state: AppState;
-  onToggle: (h: Habit) => void; onBump: (h: Habit, d: number) => void; onOpen: (h: Habit) => void; onAdd: () => void;
+  onToggle: (h: Habit) => void; onBump: (h: Habit, d: number) => void; onOpen: (h: Habit) => void; onAdd: () => void; onAccount: () => void;
 }) {
   const today = todayKey();
   const stat = dayStat(state.habits, state.index, today);
@@ -94,6 +97,15 @@ function TodayScreen({ state, onToggle, onBump, onOpen, onAdd }: {
         <h1>{greeting()}{state.settings.name ? ` يا ${state.settings.name}` : ''}</h1>
         <p>{arabicDate(new Date())} · {hijriDate(new Date())}</p>
       </div>
+
+      <PrayerCard state={state} onToast={() => undefined} />
+
+      {!sync.signedInEmail() ? (
+        <button className="account-banner" onClick={onAccount} type="button">
+          <span>سجل دخولك عشان بياناتك تتزامن بين الموبايل واللابتوب</span>
+          <span className="account-cta">الحساب</span>
+        </button>
+      ) : null}
 
       <div className="card hero">
         <Ring pct={stat.pct} done={stat.done} total={stat.total} />
@@ -359,7 +371,8 @@ function HabitEditor({ habit, onClose, onSaved }: { habit: Habit | null; onClose
   );
 }
 
-function HabitDetail({ habit, state, onClose }: { habit: Habit; state: AppState; onClose: () => void }) {
+function HabitDetail({ habit, state, onClose, onComplete }: { habit: Habit; state: AppState; onClose: () => void; onComplete: () => void }) {
+  const [reading, setReading] = useState(false);
   const s = habitSummary(habit, state.index);
   const days = rangeStats([habit], state.index, 84);
   const rate90 = rangeStats([habit], state.index, 90);
@@ -372,7 +385,11 @@ function HabitDetail({ habit, state, onClose }: { habit: Habit; state: AppState;
         <div className="kpi"><div className="kpi-value num">{Math.round(avg90 * 100)}%</div><div className="kpi-label">٩٠ يوم</div></div>
       </div>
       <div className="mt-4"><Heatmap days={days} /></div>
+      {habit.kind === 'dhikr' ? (
+        <button className="btn btn-primary btn-block mt-4" onClick={() => setReading(true)}>افتح الأذكار واقرا</button>
+      ) : null}
       <p className="hint mt-4">الهدف اليومي: {habit.target} · النوع: {KIND_LABEL[habit.kind]}</p>
+      {reading ? <AdhkarSheet title={habit.name} onClose={() => setReading(false)} onDone={onComplete} /> : null}
     </Sheet>
   );
 }
@@ -688,8 +705,10 @@ export default function App() {
           onBump={onBump}
           onOpen={setDetail}
           onAdd={() => setEditor({ open: true, habit: null })}
+          onAccount={() => setTab('settings')}
         />
       ) : null}
+      {tab === 'quran' ? <QuranScreen state={state} onToast={showToast} /> : null}
       {tab === 'insights' ? <InsightsScreen state={state} /> : null}
       {tab === 'habits' ? (
         <HabitsScreen
@@ -707,6 +726,7 @@ export default function App() {
         <div className="tabbar-inner">
           {([
             ['today', 'النهاردة', <IconToday key="i" />],
+            ['quran', 'القرآن', <IconBook key="i" />],
             ['insights', 'الداشبورد', <IconChart key="i" />],
             ['habits', 'العادات', <IconList key="i" />],
             ['settings', 'الإعدادات', <IconGear key="i" />]
@@ -722,7 +742,17 @@ export default function App() {
       {editor.open ? (
         <HabitEditor habit={editor.habit} onClose={() => setEditor({ open: false, habit: null })} onSaved={showToast} />
       ) : null}
-      {detail ? <HabitDetail habit={detail} state={state} onClose={() => setDetail(null)} /> : null}
+      {detail ? (
+        <HabitDetail
+          habit={detail}
+          state={state}
+          onClose={() => setDetail(null)}
+          onComplete={() => {
+            const h = detail;
+            if (entryValue(h.id, todayKey()) < Math.max(1, h.target)) void toggleEntry(h, todayKey());
+          }}
+        />
+      ) : null}
       {toast ? <Toast message={toast.msg} actionLabel={toast.undo ? 'رجّع' : undefined} onAction={toast.undo ? () => { toast.undo?.(); setToast(null); } : undefined} /> : null}
     </div>
   );
