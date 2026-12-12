@@ -394,7 +394,8 @@ function SyncPanel({ state, onToast }: { state: AppState; onToast: (m: string) =
     try {
       onToast(await fn());
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'حصل خطأ');
+      const msg = e instanceof Error ? e.message : 'حصل خطأ';
+      setError(/permission denied/i.test(msg) ? `${msg} — شغّل سكريبت الصلاحيات (SQL) تاني من الأول.` : msg);
     } finally {
       setBusy('');
     }
