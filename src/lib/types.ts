@@ -35,6 +35,7 @@ export interface QuranProgress {
   page: number;
   juz: number;
   surahName: string;
+  readPages: number;
   updatedAt: string;
 }
 

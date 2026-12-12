@@ -1,33 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { mushafPage, normalizeArabic, surah, surahList, TOTAL_PAGES, toArabicDigits, type MushafPage, type PageAyah, type SurahMeta } from './lib/quran';
+import { MushafPageView } from './MushafPageView';
 import { saveQuran, type AppState } from './lib/store';
 import { shortDate } from './lib/dates';
-
-const MARKS = /[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/;
-
-function stripMarks(text: string): string {
-  let out = '';
-  for (const ch of text) {
-    if (MARKS.test(ch)) continue;
-    out += ch === 'ٱ' || ch === 'أ' || ch === 'إ' || ch === 'آ' ? 'ا' : ch;
-  }
-  return out.replace(/\s+/g, ' ');
-}
-
-function splitBismillah(a: PageAyah): { bismillah: string | null; text: string } {
-  if (a.numberInSurah !== 1 || a.surah === 1 || a.surah === 9) return { bismillah: null, text: a.text };
-  const phrase = 'بسم الله الرحمن الرحيم';
-  const normalized = stripMarks(a.text);
-  if (!normalized.startsWith(phrase)) return { bismillah: null, text: a.text };
-  let seen = 0;
-  let i = 0;
-  while (i < a.text.length && seen < phrase.length) {
-    if (!MARKS.test(a.text[i])) seen++;
-    i++;
-  }
-  while (i < a.text.length && MARKS.test(a.text[i])) i++;
-  return { bismillah: a.text.slice(0, i).trim(), text: a.text.slice(i).trim() };
-}
 
 export function QuranScreen({ state, onToast, jumpTo, onJumpDone }: { state: AppState; onToast: (m: string) => void; jumpTo?: number | null; onJumpDone?: () => void }) {
   const [list, setList] = useState<SurahMeta[] | null>(null);
@@ -97,6 +72,7 @@ export function QuranScreen({ state, onToast, jumpTo, onJumpDone }: { state: App
       page: a.page,
       juz: a.juz,
       surahName: a.surahName,
+      readPages: state.settings.quran?.readPages ?? 0,
       updatedAt: new Date().toISOString()
     });
     onToast(`وقفتك اتحفظت: ${a.surahName} آية ${a.numberInSurah} · صفحة ${a.page}`);
@@ -104,7 +80,6 @@ export function QuranScreen({ state, onToast, jumpTo, onJumpDone }: { state: App
 
   if (pageNo !== null) {
     const surahNames = page?.surahs.map((s) => s.name).join(' · ') ?? '';
-    let currentSurah = 0;
     return (
       <>
         <div className="page-head">
@@ -132,41 +107,7 @@ export function QuranScreen({ state, onToast, jumpTo, onJumpDone }: { state: App
         {loading ? <p className="hint">بجيب الصفحة…</p> : null}
 
         {page ? (
-          <div className="mushaf" dir="rtl">
-            {page.ayahs.map((a) => {
-              const start = a.numberInSurah === 1 && a.surah !== currentSurah;
-              if (start) currentSurah = a.surah;
-              const { bismillah, text } = splitBismillah(a);
-              const marked = progress?.surah === a.surah && progress?.ayah === a.numberInSurah;
-              return (
-                <span key={`${a.surah}-${a.numberInSurah}`}>
-                  {start ? (
-                    <span className="mushaf-bismillah">
-                      {a.surahName}
-                      {bismillah ? <span style={{ display: 'block' }}>{bismillah}</span> : null}
-                    </span>
-                  ) : null}
-                  <span
-                    className="mushaf-ayah"
-                    data-mark={marked}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => void bookmark(a)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        void bookmark(a);
-                      }
-                    }}
-                    title={`${a.surahName} ${a.numberInSurah}`}
-                  >
-                    {text}
-                    <span className="mushaf-num">{toArabicDigits(a.numberInSurah)}</span>
-                  </span>{' '}
-                </span>
-              );
-            })}
-          </div>
+          <MushafPageView page={page} markedSurah={progress?.surah} markedAyah={progress?.ayah} onPick={(a) => void bookmark(a)} />
         ) : null}
 
         <div className="page-nav">
@@ -184,6 +125,16 @@ export function QuranScreen({ state, onToast, jumpTo, onJumpDone }: { state: App
       <div className="hello">
         <h1>القرآن</h1>
         <p>صفحات المصحف زي المطبوع، والتطبيق بيحفظ وقفتك فين.</p>
+      </div>
+
+      <div className="card wird-card">
+        <div>
+          <div className="resume-title">وردك الجاي</div>
+          <div className="hint num">
+            صفحات {toArabicDigits((progress?.readPages ?? 0) + 1)}–{toArabicDigits(Math.min(TOTAL_PAGES, (progress?.readPages ?? 0) + 4))} · قرأت {toArabicDigits(progress?.readPages ?? 0)} من {toArabicDigits(TOTAL_PAGES)}
+          </div>
+        </div>
+        <button className="btn btn-primary btn-sm" onClick={() => { window.location.hash = '#/wird'; }}>افتح الورد</button>
       </div>
 
       {progress ? (

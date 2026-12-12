@@ -32,3 +32,6 @@ create policy "own quran" on public.quran_progress
   for all to authenticated
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
+
+-- عمود عدد صفحات الورد (للمشاريع اللي اتعملت قبل الإضافة دي)
+alter table public.quran_progress add column if not exists read_pages int not null default 0;

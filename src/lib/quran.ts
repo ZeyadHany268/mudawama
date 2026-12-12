@@ -124,3 +124,28 @@ export function normalizeArabic(text: string): string {
   }
   return out.replace(/\s+/g, ' ').trim();
 }
+
+const MARKS_RE2 = /[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/;
+
+export function stripMarks(text: string): string {
+  let out = '';
+  for (const ch of text) {
+    if (MARKS_RE2.test(ch)) continue;
+    out += ch === 'ٱ' || ch === 'أ' || ch === 'إ' || ch === 'آ' ? 'ا' : ch;
+  }
+  return out.replace(/\s+/g, ' ');
+}
+
+export function splitBismillah(a: PageAyah): { bismillah: string | null; text: string } {
+  if (a.numberInSurah !== 1 || a.surah === 1 || a.surah === 9) return { bismillah: null, text: a.text };
+  const phrase = 'بسم الله الرحمن الرحيم';
+  if (!stripMarks(a.text).startsWith(phrase)) return { bismillah: null, text: a.text };
+  let seen = 0;
+  let i = 0;
+  while (i < a.text.length && seen < phrase.length) {
+    if (!MARKS_RE2.test(a.text[i])) seen++;
+    i++;
+  }
+  while (i < a.text.length && MARKS_RE2.test(a.text[i])) i++;
+  return { bismillah: a.text.slice(0, i).trim(), text: a.text.slice(i).trim() };
+}

@@ -73,6 +73,7 @@ create table if not exists public.quran_progress (
   page int not null default 1,
   juz int not null default 1,
   surah_name text not null default '',
+  read_pages int not null default 0,
   updated_at timestamptz not null default now()
 );
 
@@ -240,6 +241,7 @@ interface QuranRow {
   page: number;
   juz: number;
   surah_name: string;
+  read_pages: number | null;
   updated_at: string;
 }
 
@@ -313,6 +315,7 @@ export async function syncNow(): Promise<SyncResult> {
             page: quranRow.page,
             juz: quranRow.juz,
             surahName: quranRow.surah_name,
+            readPages: quranRow.read_pages ?? 0,
             updatedAt: quranRow.updated_at
           }
         });
@@ -396,7 +399,7 @@ export async function syncNow(): Promise<SyncResult> {
     if (quran) {
       await pushRows(
         'quran_progress',
-        [{ user_id: session.user_id, surah: quran.surah, ayah: quran.ayah, page: quran.page, juz: quran.juz, surah_name: quran.surahName, updated_at: quran.updatedAt }],
+        [{ user_id: session.user_id, surah: quran.surah, ayah: quran.ayah, page: quran.page, juz: quran.juz, surah_name: quran.surahName, read_pages: quran.readPages ?? 0, updated_at: quran.updatedAt }],
         session,
         'user_id'
       );

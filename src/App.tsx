@@ -15,6 +15,7 @@ import { Glyph, GLYPH_KEYS } from './Glyph';
 import * as sync from './lib/sync';
 import { PrayerCard } from './PrayerCard';
 import { QuranScreen } from './QuranScreen';
+import { WirdPage } from './WirdPage';
 import { AdhkarPage } from './AdhkarPage';
 import { kindForHabit, type AdhkarKind } from './lib/adhkar';
 
@@ -76,11 +77,21 @@ function HabitRow({ habit, state, onToggle, onBump, onOpen, onQuickOpen }: {
             ) : (
               <span>لسه مبدأتش</span>
             )}
-            {habit.target > 1 ? <><i className="dot-sep" /><span className="num">{value}/{target}</span></> : null}
+            {habit.kind === 'quran' ? (
+              <>
+                <i className="dot-sep" />
+                <span className="num">قرأت {state.settings.quran?.readPages ?? 0} من 604</span>
+              </>
+            ) : habit.target > 1 ? (
+              <>
+                <i className="dot-sep" />
+                <span className="num">{value}/{target}</span>
+              </>
+            ) : null}
           </span>
         </span>
       </button>
-      {habit.target > 1 ? (
+      {habit.target > 1 && habit.kind !== 'quran' ? (
         <span className="counter">
           <button onClick={() => onBump(habit, -1)} disabled={value <= 0} aria-label={`أنقص ${habit.name}`}>−</button>
           <span className="counter-value num">{value}</span>
@@ -714,6 +725,23 @@ export default function App() {
     return <div className="app"><div className="empty">بتحميل…</div></div>;
   }
 
+  if (/^#\/wird$/.test(route)) {
+    const quranHabit = state.habits.find((h) => h.kind === 'quran' && !h.deleted && !h.archived) ?? null;
+    return (
+      <WirdPage
+        state={state}
+        onBack={() => window.history.back()}
+        onDone={(readPages) => {
+          if (quranHabit && entryValue(quranHabit.id, todayKey()) < Math.max(1, quranHabit.target)) {
+            void toggleEntry(quranHabit, todayKey());
+          }
+          showToast(`تمام — خلصت ${readPages} صفحة من ٦٠٤`);
+          window.history.back();
+        }}
+      />
+    );
+  }
+
   const routeMatch = /^#\/adhkar\/(morning|evening)(?:\?habit=([^&]+))?$/.exec(route);
   if (routeMatch) {
     const kind = routeMatch[1] as AdhkarKind;
@@ -757,8 +785,7 @@ export default function App() {
             if (h.kind === 'dhikr') {
               navigate(`#/adhkar/${kindForHabit(h.name)}?habit=${encodeURIComponent(h.id)}`);
             } else {
-              setQuranJump(1);
-              setTab('quran');
+              navigate('#/wird');
             }
           }}
         />

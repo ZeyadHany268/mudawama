@@ -59,6 +59,7 @@ create table if not exists public.quran_progress (
   page int not null default 1,
   juz int not null default 1,
   surah_name text not null default '',
+  read_pages int not null default 0,
   updated_at timestamptz not null default now()
 );
 
