@@ -113,3 +113,14 @@ export function toArabicDigits(n: number): string {
   const map = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
   return String(n).split('').map((d) => map[Number(d)] ?? d).join('');
 }
+
+const MARKS_RE = /[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/;
+
+export function normalizeArabic(text: string): string {
+  let out = '';
+  for (const ch of text) {
+    if (MARKS_RE.test(ch)) continue;
+    out += ch === 'ٱ' || ch === 'أ' || ch === 'إ' || ch === 'آ' ? 'ا' : ch === 'ى' ? 'ي' : ch === 'ة' ? 'ه' : ch;
+  }
+  return out.replace(/\s+/g, ' ').trim();
+}

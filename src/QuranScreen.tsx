@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { mushafPage, surah, surahList, TOTAL_PAGES, toArabicDigits, type MushafPage, type PageAyah, type SurahMeta } from './lib/quran';
+import { mushafPage, normalizeArabic, surah, surahList, TOTAL_PAGES, toArabicDigits, type MushafPage, type PageAyah, type SurahMeta } from './lib/quran';
 import { saveQuran, type AppState } from './lib/store';
 import { shortDate } from './lib/dates';
 
@@ -78,7 +78,8 @@ export function QuranScreen({ state, onToast }: { state: AppState; onToast: (m: 
     if (!list) return [];
     const q = query.trim();
     if (!q) return list;
-    return list.filter((s) => s.name.includes(q) || String(s.number) === q);
+    const nq = normalizeArabic(q);
+    return list.filter((s) => normalizeArabic(s.name).includes(nq) || String(s.number) === q);
   }, [list, query]);
 
   const bookmark = async (a: PageAyah) => {
