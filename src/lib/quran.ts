@@ -63,3 +63,53 @@ export function surah(number: number): Promise<Ayah[]> {
 export function surahName(list: SurahMeta[], n: number): string {
   return list.find((s) => s.number === n)?.name ?? `سورة ${n}`;
 }
+
+export const TOTAL_PAGES = 604;
+
+export interface PageAyah {
+  surah: number;
+  surahName: string;
+  numberInSurah: number;
+  text: string;
+  page: number;
+  juz: number;
+}
+
+export interface MushafPage {
+  number: number;
+  ayahs: PageAyah[];
+  surahs: { number: number; name: string }[];
+}
+
+function cleanText(t: string): string {
+  return t.replace(/^\uFEFF/, '').trim();
+}
+
+export function mushafPage(n: number): Promise<MushafPage> {
+  return cached(`quran:page:${n}`, 30 * DAY, async () => {
+    const res = await fetch(`${API}/page/${n}/quran-uthmani`);
+    if (!res.ok) throw new Error(`Quran API ${res.status}`);
+    const json = (await res.json()) as {
+      data: {
+        number: number;
+        ayahs: { text: string; numberInSurah: number; page: number; juz: number; surah: { number: number; name: string } }[];
+        surahs: Record<string, { number: number; name: string }>;
+      };
+    };
+    const ayahs = json.data.ayahs.map((a) => ({
+      surah: a.surah.number,
+      surahName: a.surah.name,
+      numberInSurah: a.numberInSurah,
+      text: cleanText(a.text),
+      page: a.page,
+      juz: a.juz
+    }));
+    const surahs = Object.values(json.data.surahs ?? {}).map((s) => ({ number: s.number, name: s.name }));
+    return { number: json.data.number, ayahs, surahs };
+  });
+}
+
+export function toArabicDigits(n: number): string {
+  const map = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+  return String(n).split('').map((d) => map[Number(d)] ?? d).join('');
+}

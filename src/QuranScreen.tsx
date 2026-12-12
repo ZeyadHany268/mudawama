@@ -1,17 +1,41 @@
 import { useEffect, useMemo, useState } from 'react';
-import { surah, surahList, type Ayah, type SurahMeta } from './lib/quran';
+import { mushafPage, surah, surahList, TOTAL_PAGES, toArabicDigits, type MushafPage, type PageAyah, type SurahMeta } from './lib/quran';
 import { saveQuran, type AppState } from './lib/store';
 import { shortDate } from './lib/dates';
 
-const PER_PAGE = 20;
+const MARKS = /[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/;
+
+function stripMarks(text: string): string {
+  let out = '';
+  for (const ch of text) {
+    if (MARKS.test(ch)) continue;
+    out += ch === 'ٱ' || ch === 'أ' || ch === 'إ' || ch === 'آ' ? 'ا' : ch;
+  }
+  return out.replace(/\s+/g, ' ');
+}
+
+function splitBismillah(a: PageAyah): { bismillah: string | null; text: string } {
+  if (a.numberInSurah !== 1 || a.surah === 1 || a.surah === 9) return { bismillah: null, text: a.text };
+  const phrase = 'بسم الله الرحمن الرحيم';
+  const normalized = stripMarks(a.text);
+  if (!normalized.startsWith(phrase)) return { bismillah: null, text: a.text };
+  let seen = 0;
+  let i = 0;
+  while (i < a.text.length && seen < phrase.length) {
+    if (!MARKS.test(a.text[i])) seen++;
+    i++;
+  }
+  while (i < a.text.length && MARKS.test(a.text[i])) i++;
+  return { bismillah: a.text.slice(0, i).trim(), text: a.text.slice(i).trim() };
+}
 
 export function QuranScreen({ state, onToast }: { state: AppState; onToast: (m: string) => void }) {
   const [list, setList] = useState<SurahMeta[] | null>(null);
   const [listError, setListError] = useState('');
-  const [open, setOpen] = useState<number | null>(null);
-  const [ayahs, setAyahs] = useState<Ayah[] | null>(null);
-  const [ayahError, setAyahError] = useState('');
-  const [page, setPage] = useState(0);
+  const [pageNo, setPageNo] = useState<number | null>(null);
+  const [page, setPage] = useState<MushafPage | null>(null);
+  const [pageError, setPageError] = useState('');
+  const [loading, setLoading] = useState(false);
   const [query, setQuery] = useState('');
   const progress = state.settings.quran;
 
@@ -25,16 +49,28 @@ export function QuranScreen({ state, onToast }: { state: AppState; onToast: (m: 
     };
   }, []);
 
-  const openSurah = async (n: number, atAyah?: number) => {
-    setOpen(n);
-    setAyahs(null);
-    setAyahError('');
-    setPage(atAyah ? Math.floor((atAyah - 1) / PER_PAGE) : 0);
+  const openPage = async (n: number) => {
+    const target = Math.min(TOTAL_PAGES, Math.max(1, n));
+    setPageNo(target);
+    setPage(null);
+    setPageError('');
+    setLoading(true);
     try {
-      const a = await surah(n);
-      setAyahs(a);
+      const p = await mushafPage(target);
+      setPage(p);
     } catch {
-      setAyahError('مش قادر أجيب السورة دلوقتي');
+      setPageError('مش قادر أجيب الصفحة دلوقتي');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const openSurah = async (n: number) => {
+    try {
+      const ayahs = await surah(n);
+      await openPage(ayahs[0]?.page ?? 1);
+    } catch {
+      onToast('مش قادر أفتح السورة دلوقتي');
     }
   };
 
@@ -45,58 +81,85 @@ export function QuranScreen({ state, onToast }: { state: AppState; onToast: (m: 
     return list.filter((s) => s.name.includes(q) || String(s.number) === q);
   }, [list, query]);
 
-  const bookmark = async (a: Ayah) => {
-    if (!open || !list) return;
+  const bookmark = async (a: PageAyah) => {
     await saveQuran({
-      surah: open,
+      surah: a.surah,
       ayah: a.numberInSurah,
       page: a.page,
       juz: a.juz,
-      surahName: list.find((s) => s.number === open)?.name ?? `سورة ${open}`,
+      surahName: a.surahName,
       updatedAt: new Date().toISOString()
     });
-    onToast(`وقفتك اتحفظت: ${list.find((s) => s.number === open)?.name} آية ${a.numberInSurah}`);
+    onToast(`وقفتك اتحفظت: ${a.surahName} آية ${a.numberInSurah} · صفحة ${a.page}`);
   };
 
-  if (open) {
-    const meta = list?.find((s) => s.number === open);
-    const slice = ayahs ? ayahs.slice(page * PER_PAGE, page * PER_PAGE + PER_PAGE) : [];
-    const pages = ayahs ? Math.ceil(ayahs.length / PER_PAGE) : 0;
+  if (pageNo !== null) {
+    const surahNames = page?.surahs.map((s) => s.name).join(' · ') ?? '';
+    let currentSurah = 0;
     return (
       <>
-        <div className="quran-head">
-          <button className="icon-btn" onClick={() => { setOpen(null); setAyahs(null); }} aria-label="رجوع">
+        <div className="page-head">
+          <button className="icon-btn" onClick={() => { setPageNo(null); setPage(null); }} aria-label="رجوع لقائمة السور">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M9 6l6 6-6 6" /></svg>
           </button>
-          <div style={{ flex: 1 }}>
-            <h1 className="quran-title">{meta?.name ?? `سورة ${open}`}</h1>
-            <p className="hint">{meta ? `${meta.type} · ${meta.ayahs} آية` : ''}</p>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div className="page-title">صفحة {toArabicDigits(pageNo)}</div>
+            <div className="page-sub">{surahNames || '…'}</div>
           </div>
+          <button className="icon-btn" onClick={() => void openPage(pageNo - 1)} disabled={pageNo <= 1} aria-label="الصفحة السابقة">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M9 6l6 6-6 6" /></svg>
+          </button>
+          <button className="icon-btn" onClick={() => void openPage(pageNo + 1)} disabled={pageNo >= TOTAL_PAGES} aria-label="الصفحة التالية">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 6l-6 6 6 6" /></svg>
+          </button>
         </div>
 
-        {ayahError ? <div className="callout" data-tone="warn"><span>{ayahError}</span></div> : null}
-        {!ayahs && !ayahError ? <p className="hint">بجيب السورة…</p> : null}
+        {pageError ? <div className="callout" data-tone="warn"><span>{pageError}</span></div> : null}
+        {loading ? <p className="hint">بجيب الصفحة…</p> : null}
 
-        <div className="ayahs">
-          {slice.map((a) => {
-            const isMark = progress?.surah === open && progress?.ayah === a.numberInSurah;
-            return (
-              <button key={a.numberInSurah} className="ayah" data-mark={isMark} onClick={() => void bookmark(a)} type="button">
-                <span className="ayah-text">{a.text}</span>
-                <span className="ayah-num num">{a.numberInSurah}</span>
-                {isMark ? <span className="ayah-mark">وقفتك</span> : null}
-              </button>
-            );
-          })}
-        </div>
-
-        {pages > 1 ? (
-          <div className="quran-nav">
-            <button className="btn btn-ghost btn-sm" disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>السابق</button>
-            <span className="hint num">{page + 1} / {pages}</span>
-            <button className="btn btn-ghost btn-sm" disabled={page >= pages - 1} onClick={() => setPage((p) => Math.min(pages - 1, p + 1))}>التالي</button>
+        {page ? (
+          <div className="mushaf" dir="rtl">
+            {page.ayahs.map((a) => {
+              const start = a.numberInSurah === 1 && a.surah !== currentSurah;
+              if (start) currentSurah = a.surah;
+              const { bismillah, text } = splitBismillah(a);
+              const marked = progress?.surah === a.surah && progress?.ayah === a.numberInSurah;
+              return (
+                <span key={`${a.surah}-${a.numberInSurah}`}>
+                  {start ? (
+                    <span className="mushaf-bismillah">
+                      {a.surahName}
+                      {bismillah ? <span style={{ display: 'block' }}>{bismillah}</span> : null}
+                    </span>
+                  ) : null}
+                  <span
+                    className="mushaf-ayah"
+                    data-mark={marked}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => void bookmark(a)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        void bookmark(a);
+                      }
+                    }}
+                    title={`${a.surahName} ${a.numberInSurah}`}
+                  >
+                    {text}
+                    <span className="mushaf-num">{toArabicDigits(a.numberInSurah)}</span>
+                  </span>{' '}
+                </span>
+              );
+            })}
           </div>
         ) : null}
+
+        <div className="page-nav">
+          <button className="btn btn-ghost btn-sm" disabled={pageNo <= 1} onClick={() => void openPage(pageNo - 1)}>الصفحة السابقة</button>
+          <span className="hint num">{toArabicDigits(pageNo)} / {toArabicDigits(TOTAL_PAGES)}</span>
+          <button className="btn btn-ghost btn-sm" disabled={pageNo >= TOTAL_PAGES} onClick={() => void openPage(pageNo + 1)}>الصفحة التالية</button>
+        </div>
         <p className="hint mt-4">دوس على أي آية عشان تحفظ وقفتك عندها.</p>
       </>
     );
@@ -106,7 +169,7 @@ export function QuranScreen({ state, onToast }: { state: AppState; onToast: (m: 
     <>
       <div className="hello">
         <h1>القرآن</h1>
-        <p>اقرا الورد من هنا، والتطبيق بيحفظ وقفتك فين.</p>
+        <p>صفحات المصحف زي المطبوع، والتطبيق بيحفظ وقفتك فين.</p>
       </div>
 
       {progress ? (
@@ -115,7 +178,7 @@ export function QuranScreen({ state, onToast }: { state: AppState; onToast: (m: 
             <div className="resume-title">وقفتك: {progress.surahName} · آية {progress.ayah}</div>
             <div className="hint">صفحة {progress.page} · جزء {progress.juz} · آخر قراءة {shortDate(new Date(progress.updatedAt))}</div>
           </div>
-          <button className="btn btn-primary btn-sm" onClick={() => void openSurah(progress.surah, progress.ayah)}>كمّل</button>
+          <button className="btn btn-primary btn-sm" onClick={() => void openPage(progress.page)}>كمّل</button>
         </div>
       ) : null}
 
