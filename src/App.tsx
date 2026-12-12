@@ -518,6 +518,7 @@ function SyncPanel({ state, onToast }: { state: AppState; onToast: (m: string) =
 
 function SettingsScreen({ state, onToast, onReset }: { state: AppState; onToast: (m: string) => void; onReset: () => void }) {
   const fileRef = useRef<HTMLInputElement>(null);
+  const [nameDraft, setNameDraft] = useState(state.settings.name);
 
   const doExport = () => {
     const blob = new Blob([exportData()], { type: 'application/json' });
@@ -552,7 +553,13 @@ function SettingsScreen({ state, onToast, onReset }: { state: AppState; onToast:
           <div className="panel-head"><h2 className="panel-title">الشكل</h2></div>
           <label className="field">
             <span className="field-label">اسمك (يظهر في الترحيب)</span>
-            <input className="input" value={state.settings.name} onChange={(e) => void updateSettings({ name: e.target.value })} placeholder="زيد" />
+            <input
+              className="input"
+              value={nameDraft}
+              onChange={(e) => setNameDraft(e.target.value)}
+              onBlur={() => void updateSettings({ name: nameDraft.trim() })}
+              placeholder="زيد"
+            />
           </label>
           <div className="field">
             <span className="field-label">الثيم</span>
