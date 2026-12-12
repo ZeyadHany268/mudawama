@@ -37,9 +37,10 @@ function useHashRoute(): string {
 const ICONS = GLYPH_KEYS;
 const COLORS = ['#34d399', '#60a5fa', '#f5b544', '#a78bfa', '#f472b6', '#fb923c'];
 
-function HabitRow({ habit, state, onToggle, onBump, onOpen }: {
+function HabitRow({ habit, state, onToggle, onBump, onOpen, onQuickOpen }: {
   habit: Habit; state: AppState;
   onToggle: (h: Habit) => void; onBump: (h: Habit, d: number) => void; onOpen: (h: Habit) => void;
+  onQuickOpen: (h: Habit) => void;
 }) {
   const date = todayKey();
   const value = entryValue(habit.id, date);
@@ -49,6 +50,10 @@ function HabitRow({ habit, state, onToggle, onBump, onOpen }: {
   const [pop, setPop] = useState(false);
 
   const tap = () => {
+    if (habit.kind === 'dhikr' || habit.kind === 'quran') {
+      onQuickOpen(habit);
+      return;
+    }
     onToggle(habit);
     if (!done) {
       setPop(true);
@@ -90,9 +95,10 @@ function HabitRow({ habit, state, onToggle, onBump, onOpen }: {
   );
 }
 
-function TodayScreen({ state, onToggle, onBump, onOpen, onAdd, onAccount }: {
+function TodayScreen({ state, onToggle, onBump, onOpen, onAdd, onAccount, onQuickOpen }: {
   state: AppState;
   onToggle: (h: Habit) => void; onBump: (h: Habit, d: number) => void; onOpen: (h: Habit) => void; onAdd: () => void; onAccount: () => void;
+  onQuickOpen: (h: Habit) => void;
 }) {
   const today = todayKey();
   const stat = dayStat(state.habits, state.index, today);
@@ -144,7 +150,7 @@ function TodayScreen({ state, onToggle, onBump, onOpen, onAdd, onAccount }: {
             </div>
             <div className="habit-list two">
               {group.list.map((habit) => (
-                <HabitRow key={habit.id} habit={habit} state={state} onToggle={onToggle} onBump={onBump} onOpen={onOpen} />
+                <HabitRow key={habit.id} habit={habit} state={state} onToggle={onToggle} onBump={onBump} onOpen={onOpen} onQuickOpen={onQuickOpen} />
               ))}
             </div>
           </section>
@@ -656,6 +662,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('today');
   const [editor, setEditor] = useState<{ open: boolean; habit: Habit | null }>({ open: false, habit: null });
   const [detail, setDetail] = useState<Habit | null>(null);
+  const [quranJump, setQuranJump] = useState<number | null>(null);
   const [toast, setToast] = useState<{ msg: string; undo?: () => void } | null>(null);
 
   useEffect(() => {
@@ -746,9 +753,17 @@ export default function App() {
           onOpen={setDetail}
           onAdd={() => setEditor({ open: true, habit: null })}
           onAccount={() => setTab('settings')}
+          onQuickOpen={(h) => {
+            if (h.kind === 'dhikr') {
+              navigate(`#/adhkar/${kindForHabit(h.name)}?habit=${encodeURIComponent(h.id)}`);
+            } else {
+              setQuranJump(1);
+              setTab('quran');
+            }
+          }}
         />
       ) : null}
-      {tab === 'quran' ? <QuranScreen state={state} onToast={showToast} /> : null}
+      {tab === 'quran' ? <QuranScreen state={state} onToast={showToast} jumpTo={quranJump} onJumpDone={() => setQuranJump(null)} /> : null}
       {tab === 'insights' ? <InsightsScreen state={state} /> : null}
       {tab === 'habits' ? (
         <HabitsScreen

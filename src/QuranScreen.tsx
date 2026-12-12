@@ -29,7 +29,7 @@ function splitBismillah(a: PageAyah): { bismillah: string | null; text: string }
   return { bismillah: a.text.slice(0, i).trim(), text: a.text.slice(i).trim() };
 }
 
-export function QuranScreen({ state, onToast }: { state: AppState; onToast: (m: string) => void }) {
+export function QuranScreen({ state, onToast, jumpTo, onJumpDone }: { state: AppState; onToast: (m: string) => void; jumpTo?: number | null; onJumpDone?: () => void }) {
   const [list, setList] = useState<SurahMeta[] | null>(null);
   const [listError, setListError] = useState('');
   const [pageNo, setPageNo] = useState<number | null>(null);
@@ -74,6 +74,14 @@ export function QuranScreen({ state, onToast }: { state: AppState; onToast: (m: 
     }
   };
 
+  useEffect(() => {
+    if (jumpTo) {
+      void openPage(jumpTo);
+      onJumpDone?.();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [jumpTo]);
+
   const filtered = useMemo(() => {
     if (!list) return [];
     const q = query.trim();
@@ -107,6 +115,11 @@ export function QuranScreen({ state, onToast }: { state: AppState; onToast: (m: 
             <div className="page-title">صفحة {toArabicDigits(pageNo)}</div>
             <div className="page-sub">{surahNames || '…'}</div>
           </div>
+          {progress && progress.page !== pageNo ? (
+            <button className="chip chip-brand" onClick={() => void openPage(progress.page)} type="button" style={{ flex: 'none' }}>
+              وقفتي · {toArabicDigits(progress.page)}
+            </button>
+          ) : null}
           <button className="icon-btn" onClick={() => void openPage(pageNo - 1)} disabled={pageNo <= 1} aria-label="الصفحة السابقة">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M9 6l6 6-6 6" /></svg>
           </button>
