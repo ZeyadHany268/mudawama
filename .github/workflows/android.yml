@@ -1,0 +1,78 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'android/**'
+      - 'public/**'
+      - 'index.html'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vite.config.ts'
+      - 'capacitor.config.ts'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build web app for the native shell
+        run: npm run build:app
+
+      - name: Sync into the Android project
+        run: npx cap sync android
+
+      - name: Build signed release APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Collect APK
+        run: |
+          mkdir -p out
+          cp android/app/build/outputs/apk/release/app-release.apk out/mudawama.apk
+          ls -la out
+          du -h out/mudawama.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mudawama-apk
+          path: out/mudawama.apk
+
+      - name: Publish to a permanent release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-latest
+          name: مُداومة — Android APK
+          body: |
+            نسخة أندرويد من مُداومة، مبنية من آخر كوميت على main.
+
+            التثبيت: نزّل الـAPK من تحت، وافتحه على الموبايل، واسمح بالتثبيت من مصدر غير معروف لو طلب.
+
+            أول تشغيل بيبدأ فاضي — البيانات على الموبايل في تخزين التطبيق نفسه. سجّل دخول من الإعدادات بنفس الإيميل اللي على اللابتوب، واعمل "زامن دلوقتي" عشان عاداتك وتقدمك في القرآن ينزلوا عليه.
+          files: out/mudawama.apk
+          make_latest: true

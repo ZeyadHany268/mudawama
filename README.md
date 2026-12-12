@@ -24,3 +24,19 @@ npm run build
 ## التقنيات
 
 React 19 + TypeScript + Vite، بدون مكتبات UI أو رسم خارجية. الرسوم كلها SVG مكتوبة بإيدنا، والتخزين IndexedDB مباشرة.
+
+## أندرويد
+
+التطبيق مغلّف بـ Capacitor (app id `com.zeyadhany.mudawama`). سير العمل `.github/workflows/android.yml` بيبني APK موقّع على كل دفعة لـ`main` ويرفعه على ريليز اسمه `android-latest`:
+
+https://github.com/ZeyadHany268/mudawama/releases/tag/android-latest
+
+مفتاح التوقيع في `android/app/mudawama-release.jks` مع `android/keystore.properties` — عشان التحديثات تتثبت فوق بعضها من غير مسح. المشروع عام، فأي حد يشوف الريبو يشوف المفتاح؛ لو ده مش مقبول، غيّر المفتاح وامسح الاثنين من الريبو.
+
+البناء محليًا:
+
+```bash
+npm run build:app
+npx cap sync android
+cd android && ./gradlew assembleRelease
+```
