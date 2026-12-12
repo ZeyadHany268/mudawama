@@ -15,9 +15,24 @@ import { Glyph, GLYPH_KEYS } from './Glyph';
 import * as sync from './lib/sync';
 import { PrayerCard } from './PrayerCard';
 import { QuranScreen } from './QuranScreen';
-import { AdhkarSheet } from './AdhkarSheet';
+import { AdhkarPage } from './AdhkarPage';
+import { kindForHabit, type AdhkarKind } from './lib/adhkar';
 
 type Tab = 'today' | 'quran' | 'insights' | 'habits' | 'settings';
+
+function navigate(hash: string) {
+  if (window.location.hash !== hash) window.location.hash = hash;
+}
+
+function useHashRoute(): string {
+  const [hash, setHash] = useState(() => window.location.hash);
+  useEffect(() => {
+    const onChange = () => setHash(window.location.hash);
+    window.addEventListener('hashchange', onChange);
+    return () => window.removeEventListener('hashchange', onChange);
+  }, []);
+  return hash;
+}
 
 const ICONS = GLYPH_KEYS;
 const COLORS = ['#34d399', '#60a5fa', '#f5b544', '#a78bfa', '#f472b6', '#fb923c'];
@@ -371,8 +386,7 @@ function HabitEditor({ habit, onClose, onSaved }: { habit: Habit | null; onClose
   );
 }
 
-function HabitDetail({ habit, state, onClose, onComplete }: { habit: Habit; state: AppState; onClose: () => void; onComplete: () => void }) {
-  const [reading, setReading] = useState(false);
+function HabitDetail({ habit, state, onClose, onRead }: { habit: Habit; state: AppState; onClose: () => void; onRead: (h: Habit) => void }) {
   const s = habitSummary(habit, state.index);
   const days = rangeStats([habit], state.index, 84);
   const rate90 = rangeStats([habit], state.index, 90);
@@ -386,10 +400,11 @@ function HabitDetail({ habit, state, onClose, onComplete }: { habit: Habit; stat
       </div>
       <div className="mt-4"><Heatmap days={days} /></div>
       {habit.kind === 'dhikr' ? (
-        <button className="btn btn-primary btn-block mt-4" onClick={() => setReading(true)}>افتح الأذكار واقرا</button>
+        <button className="btn btn-primary btn-block mt-4" onClick={() => onRead(habit)}>
+          افتح {kindForHabit(habit.name) === 'evening' ? 'أذكار المساء' : 'أذكار الصباح'}
+        </button>
       ) : null}
       <p className="hint mt-4">الهدف اليومي: {habit.target} · النوع: {KIND_LABEL[habit.kind]}</p>
-      {reading ? <AdhkarSheet title={habit.name} onClose={() => setReading(false)} onDone={onComplete} /> : null}
     </Sheet>
   );
 }
@@ -637,6 +652,7 @@ function SettingsScreen({ state, onToast, onReset }: { state: AppState; onToast:
 
 export default function App() {
   const state = useStore();
+  const route = useHashRoute();
   const [tab, setTab] = useState<Tab>('today');
   const [editor, setEditor] = useState<{ open: boolean; habit: Habit | null }>({ open: false, habit: null });
   const [detail, setDetail] = useState<Habit | null>(null);
@@ -689,6 +705,30 @@ export default function App() {
 
   if (!state.ready) {
     return <div className="app"><div className="empty">بتحميل…</div></div>;
+  }
+
+  const routeMatch = /^#\/adhkar\/(morning|evening)(?:\?habit=([^&]+))?$/.exec(route);
+  if (routeMatch) {
+    const kind = routeMatch[1] as AdhkarKind;
+    const habitId = routeMatch[2] ? decodeURIComponent(routeMatch[2]) : null;
+    const habit = habitId ? state.habits.find((h) => h.id === habitId) ?? null : null;
+    return (
+      <div className="app adhkar-app">
+        <AdhkarPage
+          kind={kind}
+          doneLabel={habit ? `خلصت ${habit.name} ✓` : 'خلصت الورد ✓'}
+          onBack={() => window.history.back()}
+          onDone={() => {
+            if (habit && entryValue(habit.id, todayKey()) < Math.max(1, habit.target)) {
+              void toggleEntry(habit, todayKey()).then(() => showToast(`اتسجلت: ${habit.name}`));
+            } else {
+              showToast('تمام، ربنا يتقبل');
+            }
+            window.history.back();
+          }}
+        />
+      </div>
+    );
   }
 
   return (
@@ -747,9 +787,9 @@ export default function App() {
           habit={detail}
           state={state}
           onClose={() => setDetail(null)}
-          onComplete={() => {
-            const h = detail;
-            if (entryValue(h.id, todayKey()) < Math.max(1, h.target)) void toggleEntry(h, todayKey());
+          onRead={(h) => {
+            setDetail(null);
+            navigate(`#/adhkar/${kindForHabit(h.name)}?habit=${encodeURIComponent(h.id)}`);
           }}
         />
       ) : null}

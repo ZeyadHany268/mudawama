@@ -1,41 +1,25 @@
-import { getAll, put, STORE_CACHE } from './db';
+import data from '../data/adhkar.json';
 
-const DOOR = 'https://www.hisnmuslim.com/api/ar/27.json';
-const DAY = 30 * 86400000;
+export type AdhkarKind = 'morning' | 'evening';
 
 export interface Dhikr {
   id: number;
   text: string;
-  repeat: number;
+  count: number;
+  source: string;
 }
 
-interface CacheRow {
-  key: string;
-  value: Dhikr[];
-  at: number;
+export const ADHKAR: Record<AdhkarKind, Dhikr[]> = {
+  morning: data.morning as Dhikr[],
+  evening: data.evening as Dhikr[]
+};
+
+export const ADHKAR_SOURCE = data.source;
+
+export function kindForHabit(name: string): AdhkarKind {
+  return /مساء|مسائ|المساء/.test(name) ? 'evening' : 'morning';
 }
 
-export async function adhkar(): Promise<Dhikr[]> {
-  const key = 'adhkar:door27';
-  let hit: CacheRow | undefined;
-  try {
-    hit = (await getAll<CacheRow>(STORE_CACHE)).find((r) => r.key === key);
-  } catch {
-    hit = undefined;
-  }
-  if (hit && Date.now() - hit.at < DAY) return hit.value;
-
-  try {
-    const res = await fetch(DOOR);
-    if (!res.ok) throw new Error(`Adhkar API ${res.status}`);
-    const text = (await res.text()).replace(/^\uFEFF/, '');
-    const json = JSON.parse(text) as Record<string, { ID: number; ARABIC_TEXT: string; REPEAT: number }[]>;
-    const rows = Object.values(json)[0] ?? [];
-    const value: Dhikr[] = rows.map((r) => ({ id: r.ID, text: r.ARABIC_TEXT, repeat: Math.max(1, r.REPEAT || 1) }));
-    await put(STORE_CACHE, { key, value, at: Date.now() });
-    return value;
-  } catch (e) {
-    if (hit) return hit.value;
-    throw e;
-  }
+export function setLabel(kind: AdhkarKind): string {
+  return kind === 'morning' ? 'أذكار الصباح' : 'أذكار المساء';
 }

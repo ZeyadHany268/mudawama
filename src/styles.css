@@ -1518,3 +1518,154 @@ textarea.input {
 @media (min-width: 640px) {
   .mushaf { font-size: 1.6rem; line-height: 2.7; padding: var(--s-6); }
 }
+
+/* ---------- adhkar page ---------- */
+.adhkar-app {
+  max-width: 720px;
+  padding-bottom: 110px;
+}
+
+.adhkar-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-2) 0 var(--s-3);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.adhkar-title {
+  font-size: var(--t-5);
+  font-weight: 700;
+}
+
+.adhkar-sub {
+  color: var(--muted);
+  font-size: var(--t-1);
+}
+
+.adhkar-progress {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  overflow: hidden;
+  margin-bottom: var(--s-4);
+}
+
+.adhkar-progress span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--brand), var(--brand-2));
+  transition: width 0.3s ease;
+}
+
+.adhkar-list {
+  display: grid;
+  gap: 14px;
+}
+
+.adhkar-card {
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  overflow: hidden;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.adhkar-card[data-done='true'] {
+  border-color: color-mix(in srgb, var(--brand) 34%, var(--line));
+  background: color-mix(in srgb, var(--brand) 5%, var(--surface));
+}
+
+.adhkar-tap {
+  display: block;
+  width: 100%;
+  text-align: start;
+  background: none;
+  border: 0;
+  padding: var(--s-4) var(--s-4) var(--s-2);
+  color: inherit;
+  font: inherit;
+}
+
+.adhkar-tap:active { background: var(--surface-2); }
+
+.adhkar-text {
+  display: block;
+  font-family: 'Amiri Quran', 'IBM Plex Sans Arabic', serif;
+  font-size: 1.16rem;
+  line-height: 2.2;
+}
+
+.adhkar-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 0 var(--s-4) var(--s-3);
+}
+
+.adhkar-count {
+  font-size: var(--t-2);
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.adhkar-count[data-done='true'] {
+  background: var(--brand);
+  color: var(--brand-on);
+}
+
+.adhkar-repeat {
+  color: var(--muted);
+  font-size: var(--t-1);
+}
+
+.adhkar-undo {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: 18px;
+  line-height: 1;
+}
+
+.adhkar-source {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.adhkar-credit { margin-top: var(--s-4); }
+
+.adhkar-bar {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 30;
+  padding: var(--s-3) var(--s-4) calc(var(--s-3) + env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-top: 1px solid var(--line);
+}
+
+.adhkar-bar .btn {
+  max-width: 688px;
+  margin-inline: auto;
+}
+
+@media (min-width: 640px) {
+  .adhkar-text { font-size: 1.3rem; line-height: 2.25; }
+}
