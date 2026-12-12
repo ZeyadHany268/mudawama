@@ -157,7 +157,7 @@ export function QuranScreen({ state, onToast }: { state: AppState; onToast: (m: 
 
         <div className="page-nav">
           <button className="btn btn-ghost btn-sm" disabled={pageNo <= 1} onClick={() => void openPage(pageNo - 1)}>الصفحة السابقة</button>
-          <span className="hint num">{toArabicDigits(pageNo)} / {toArabicDigits(TOTAL_PAGES)}</span>
+          <span className="hint num">صفحة {toArabicDigits(pageNo)} من {toArabicDigits(TOTAL_PAGES)}</span>
           <button className="btn btn-ghost btn-sm" disabled={pageNo >= TOTAL_PAGES} onClick={() => void openPage(pageNo + 1)}>الصفحة التالية</button>
         </div>
         <p className="hint mt-4">دوس على أي آية عشان تحفظ وقفتك عندها.</p>
