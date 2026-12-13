@@ -59,7 +59,7 @@
             android:layout_height="wrap_content"
             android:maxLines="1"
             android:ellipsize="end"
-            android:text="فاضل 3 عادات النهاردة"
+            android:text="فاضل 3 عادات"
             android:textColor="#EEF1F4"
             android:textSize="13sp"
             android:textStyle="bold" />
@@ -99,4 +99,16 @@
             android:textColor="#8D99A5"
             android:textSize="10sp" />
     </LinearLayout>
+
+    <TextView
+        android:id="@+id/widget_brand"
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent"
+        android:layout_marginStart="10dp"
+        android:gravity="center_vertical"
+        android:maxLines="1"
+        android:text="مُداومة"
+        android:textColor="#34d399"
+        android:textSize="10sp"
+        android:textStyle="bold" />
 </LinearLayout>

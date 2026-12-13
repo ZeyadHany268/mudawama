@@ -99,7 +99,7 @@ public class MudawamaWidget extends AppWidgetProvider {
         } else {
             v.setTextViewText(R.id.widget_done, total > 0 ? String.valueOf(done) : "—");
             v.setTextViewText(R.id.widget_total, total > 0 ? "من " + total : "");
-            v.setTextViewText(R.id.widget_left, left > 0 ? "فاضل " + left + " عادات النهاردة" : "خلصت النهاردة كلها");
+            v.setTextViewText(R.id.widget_left, left > 0 ? "فاضل " + left + " عادات" : "خلصت النهاردة كلها");
             v.setTextViewText(R.id.widget_next_name, nextLabel.isEmpty() ? "افتح مُداومة" : nextLabel);
             v.setTextViewText(R.id.widget_next_time, nextTime);
 
