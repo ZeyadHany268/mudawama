@@ -245,6 +245,11 @@ function InsightsScreen({ state }: { state: AppState }) {
         <div className="panel">
           <div className="panel-head"><h2 className="panel-title">آخر ١٢ أسبوع</h2><span className="panel-note">كل مربع يوم</span></div>
           <Heatmap days={days84} />
+          {state.entries.filter((e) => !e.deleted && e.value > 0).length === 0 ? (
+            <p className="hint" style={{ marginTop: 'var(--s-3)' }}>
+              لسه مفيش تسجيلات. علّم أول عادة النهاردة، والأرقام هنا هتبدأ تتحرك لوحدها.
+            </p>
+          ) : null}
         </div>
       </section>
 
