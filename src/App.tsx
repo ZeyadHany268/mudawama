@@ -207,7 +207,7 @@ function TodayScreen({ state, onToggle, onBump, onOpen, onAdd, onAccount, onQuic
       <section className="section">
         <div className="section-head">
           <h2 className="section-title">يومك بالترتيب</h2>
-          <span className="section-count num">{stat.done} من {stat.total}</span>
+          <span className="section-count num">{skipped ? 'استثناء' : `${stat.done} من ${stat.total}`}</span>
         </div>
         <div className="habit-list two">
           {day.map(({ habit, at }) => (

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { mushafPage, normalizeArabic, surah, surahList, TOTAL_PAGES, toArabicDigits, type MushafPage, type PageAyah, type SurahMeta } from './lib/quran';
 import { MushafPageView } from './MushafPageView';
 import { updateSettings } from './lib/store';
-import { todayKey } from './lib/dates';
+import { arabicDate, todayKey } from './lib/dates';
 import { saveQuran, type AppState } from './lib/store';
 import { shortDate } from './lib/dates';
 
@@ -204,7 +204,7 @@ export function QuranScreen({ state, onToast, jumpTo, onJumpDone }: { state: App
               <span style={{ width: `${Math.min(100, ((state.settings.quran?.readPages ?? 0) / 604) * 100)}%` }} />
             </div>
             <p className="hint" style={{ marginTop: 'var(--s-2)' }}>
-              بدأت {toArabicDigits(new Date(state.settings.khatma.start).getDate())} — الخطة بتتحسب على عدد الصفحات اللي قرأتها،
+              بدأت {arabicDate(new Date(state.settings.khatma.start))} — الخطة بتتحسب على عدد الصفحات اللي قرأتها،
               مش على الأيام، فلو فوّت يوم مش بتخسر صفحتك.
             </p>
           </>
