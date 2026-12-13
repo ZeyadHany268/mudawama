@@ -163,7 +163,7 @@ function TodayScreen({ state, onToggle, onBump, onOpen, onAdd, onAccount, onQuic
 
       {!sync.signedInEmail() ? (
         <button className="account-banner" onClick={onAccount} type="button">
-          <span>سجل دخولك عشان بياناتك تتزامن بين الموبايل واللابتوب</span>
+          <span>سجل دخولك عشان بياناتك تتحفظ دايماً</span>
           <span className="account-cta">الحساب</span>
         </button>
       ) : null}
