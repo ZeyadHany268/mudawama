@@ -36,9 +36,10 @@ export function QuranScreen({ state, onToast, jumpTo, onJumpDone }: { state: App
 
   // آخر صفحة كان واقف عليها — بتفتح لوحدها أول ما يدخل القرآن
   useEffect(() => {
+    if (!state.ready) return;
     if (pageNo === null && state.settings.quranPage) setPageNo(state.settings.quranPage);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [state.ready]);
 
   useEffect(() => {
     let alive = true;
