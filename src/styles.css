@@ -1934,3 +1934,9 @@ textarea.input {
   font-size: var(--t-1);
   color: var(--muted);
 }
+
+/* على الأحجام الكبيرة بنسيب السطور تمشي طبيعي بدل ما الكلمات تتباعد بالعافية */
+.mushaf-wrap--rag .mushaf {
+  text-align: start;
+  text-align-last: start;
+}

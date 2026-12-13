@@ -143,7 +143,10 @@ export function QuranScreen({ state, onToast, jumpTo, onJumpDone }: { state: App
         </div>
 
         {page ? (
-          <div style={{ fontSize: `${state.settings.quranFont ?? 26}px` }}>
+          <div
+            className={(state.settings.quranFont ?? 26) > 28 ? 'mushaf-wrap mushaf-wrap--rag' : 'mushaf-wrap'}
+            style={{ fontSize: `${state.settings.quranFont ?? 26}px` }}
+          >
             <MushafPageView page={page} markedSurah={progress?.surah} markedAyah={progress?.ayah} onPick={(a) => void bookmark(a)} />
           </div>
         ) : null}
