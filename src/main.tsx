@@ -16,6 +16,17 @@ if (Capacitor.isNativePlatform()) {
   registerSW({ immediate: true });
 }
 
+
+// زر الرجوع في أندرويد: لو إحنا مش على النهاردة، نرجع ليها بدل ما نقفل التطبيق.
+(window as unknown as { __mudawamaBack?: () => boolean }).__mudawamaBack = () => {
+  const hash = window.location.hash;
+  if (hash && hash !== '#/' && hash !== '#') {
+    window.location.hash = '#/';
+    return true;
+  }
+  return false;
+};
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
