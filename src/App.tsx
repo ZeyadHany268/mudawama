@@ -21,6 +21,7 @@ import { AdhkarPage } from './AdhkarPage';
 import { kindForHabit, type AdhkarKind } from './lib/adhkar';
 import { orderDay, fmtClock } from './lib/dayOrder';
 import { syncNativeReminders } from './lib/notify';
+import { pushWidget } from './lib/widget';
 import { timingsFor, type DayTimes } from './lib/prayer';
 
 type Tab = 'today' | 'quran' | 'insights' | 'habits' | 'settings';
@@ -750,6 +751,12 @@ export default function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = state.settings.theme;
   }, [state.settings.theme]);
+
+  // ودجت الشاشة الرئيسية: بنحدّثها مع أي تغيير في العادات أو التسجيلات.
+  useEffect(() => {
+    if (!state.ready) return;
+    void pushWidget(state);
+  }, [state.ready, state.habits, state.index, state.settings.prayer]);
 
   // إشعارات حقيقية على أندرويد: بنعيد الجدولة كل مرة التطبيق يفتح، فالتوقيت يفضل مطابق للمواقيت.
   useEffect(() => {

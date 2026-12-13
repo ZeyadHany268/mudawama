@@ -4,4 +4,5 @@
     <string name="title_activity_main">مُداومة</string>
     <string name="package_name">com.zeyadhany.mudawama</string>
     <string name="custom_url_scheme">com.zeyadhany.mudawama</string>
+    <string name="widget_desc">حلقة اليوم والصلاة الجاية</string>
 </resources>
