@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { mushafPage, normalizeArabic, surah, surahList, TOTAL_PAGES, toArabicDigits, type MushafPage, type PageAyah, type SurahMeta } from './lib/quran';
 import { MushafPageView } from './MushafPageView';
 import { updateSettings } from './lib/store';
+import { todayKey } from './lib/dates';
 import { saveQuran, type AppState } from './lib/store';
 import { shortDate } from './lib/dates';
 
@@ -166,6 +167,50 @@ export function QuranScreen({ state, onToast, jumpTo, onJumpDone }: { state: App
       <div className="hello">
         <h1>القرآن</h1>
         <p>صفحات المصحف زي المطبوع، والتطبيق بيحفظ وقفتك فين.</p>
+      </div>
+
+      <div className="card khatma-card">
+        <div className="panel-head">
+          <h2 className="panel-title">خطة الختمة</h2>
+          <span className="panel-note">٦٠٤ صفحة</span>
+        </div>
+        <div className="seg" style={{ marginBottom: 'var(--s-3)' }}>
+          {[30, 60, 90].map((d) => (
+            <button
+              key={d}
+              type="button"
+              aria-pressed={(state.settings.khatma?.days ?? 0) === d}
+              onClick={() =>
+                void updateSettings({
+                  khatma: state.settings.khatma?.days === d ? null : { days: d, start: todayKey() }
+                })
+              }
+            >
+              {d} يوم
+            </button>
+          ))}
+        </div>
+        {state.settings.khatma ? (
+          <>
+            <div className="khatma-line">
+              <b className="num">{Math.ceil(604 / state.settings.khatma.days)}</b>
+              <span>صفحة في اليوم عشان تخلص في {toArabicDigits(state.settings.khatma.days)} يوم</span>
+            </div>
+            <div className="khatma-line">
+              <b className="num">{toArabicDigits(state.settings.quran?.readPages ?? 0)}</b>
+              <span>من ٦٠٤ صفحة · فاضل {toArabicDigits(Math.max(0, 604 - (state.settings.quran?.readPages ?? 0)))}</span>
+            </div>
+            <div className="khatma-bar">
+              <span style={{ width: `${Math.min(100, ((state.settings.quran?.readPages ?? 0) / 604) * 100)}%` }} />
+            </div>
+            <p className="hint" style={{ marginTop: 'var(--s-2)' }}>
+              بدأت {toArabicDigits(new Date(state.settings.khatma.start).getDate())} — الخطة بتتحسب على عدد الصفحات اللي قرأتها،
+              مش على الأيام، فلو فوّت يوم مش بتخسر صفحتك.
+            </p>
+          </>
+        ) : (
+          <p className="hint">اختار مدة، والتطبيق هيحسبلك صفحة كل يوم ويمشي معاك لحد الختمة.</p>
+        )}
       </div>
 
       <div className="card wird-card">

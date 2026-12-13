@@ -22,7 +22,8 @@ export const DEFAULT_SETTINGS: Settings = {
   quran: null,
   prayer: { lat: 30.0444, lon: 31.2357, city: 'القاهرة', method: 5, notify: {}, adhanSound: true, headsUp: 0 },
   welcomed: false,
-  quranFont: 26
+  quranFont: 26,
+  khatma: null
 };
 
 let state: AppState = {
@@ -241,6 +242,7 @@ export async function updateSettings(patch: SettingsPatch): Promise<void> {
     prayer: { ...state.settings.prayer, ...(patch.prayer ?? {}), notify: { ...state.settings.prayer.notify, ...(patch.prayer?.notify ?? {}) } },
     welcomed: patch.welcomed ?? state.settings.welcomed,
     quranFont: patch.quranFont ?? state.settings.quranFont ?? 26,
+    khatma: patch.khatma !== undefined ? patch.khatma : state.settings.khatma,
     sync: { ...state.settings.sync, ...(patch.sync ?? {}) }
   };
   await db.setMeta('settings', settings);

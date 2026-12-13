@@ -1940,3 +1940,36 @@ textarea.input {
   text-align: start;
   text-align-last: start;
 }
+
+/* ---------- خطة الختمة ---------- */
+.khatma-line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-2);
+  margin-bottom: 4px;
+}
+
+.khatma-line b {
+  font-size: var(--t-4);
+  color: var(--brand-ink);
+}
+
+.khatma-line span {
+  font-size: var(--t-2);
+  color: var(--muted);
+}
+
+.khatma-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-3, rgba(255, 255, 255, 0.07));
+  overflow: hidden;
+  margin-top: var(--s-3);
+}
+
+.khatma-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--brand);
+}

@@ -62,6 +62,8 @@ export interface Settings {
   welcomed: boolean;
   /** حجم خط المصحف بالبكسل */
   quranFont: number;
+  /** خطة الختمة: عدد الأيام وتاريخ البداية */
+  khatma?: { days: number; start: string } | null;
 }
 
 export const KINDS: { id: HabitKind; label: string }[] = [
