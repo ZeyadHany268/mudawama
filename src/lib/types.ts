@@ -56,6 +56,8 @@ export interface Settings {
   quran: QuranProgress | null;
   prayer: PrayerPrefs;
   welcomed: boolean;
+  /** حجم خط المصحف بالبكسل */
+  quranFont: number;
 }
 
 export const KINDS: { id: HabitKind; label: string }[] = [

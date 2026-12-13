@@ -1889,3 +1889,14 @@ textarea.input {
   .today-main .habit-list.two { grid-template-columns: minmax(0, 1fr); }
   .today-main .habit { padding-block: var(--s-3); }
 }
+
+/* ---------- قارئ المصحف ---------- */
+.reader-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  justify-content: flex-end;
+  margin-bottom: var(--s-3);
+}
+
+.mushaf { font-size: inherit; }

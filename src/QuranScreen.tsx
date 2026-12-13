@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { mushafPage, normalizeArabic, surah, surahList, TOTAL_PAGES, toArabicDigits, type MushafPage, type PageAyah, type SurahMeta } from './lib/quran';
 import { MushafPageView } from './MushafPageView';
+import { updateSettings } from './lib/store';
 import { saveQuran, type AppState } from './lib/store';
 import { shortDate } from './lib/dates';
 
@@ -106,8 +107,33 @@ export function QuranScreen({ state, onToast, jumpTo, onJumpDone }: { state: App
         {pageError ? <div className="callout" data-tone="warn"><span>{pageError}</span></div> : null}
         {loading ? <p className="hint">بجيب الصفحة…</p> : null}
 
+        <div className="reader-controls">
+          <span className="hint">حجم الخط</span>
+          <button
+            className="icon-btn"
+            type="button"
+            aria-label="تصغير الخط"
+            disabled={(state.settings.quranFont ?? 26) <= 20}
+            onClick={() => void updateSettings({ quranFont: Math.max(20, (state.settings.quranFont ?? 26) - 2) })}
+          >
+            <span style={{ fontSize: 12 }}>أ−</span>
+          </button>
+          <span className="hint num">{state.settings.quranFont ?? 26}</span>
+          <button
+            className="icon-btn"
+            type="button"
+            aria-label="تكبير الخط"
+            disabled={(state.settings.quranFont ?? 26) >= 40}
+            onClick={() => void updateSettings({ quranFont: Math.min(40, (state.settings.quranFont ?? 26) + 2) })}
+          >
+            <span style={{ fontSize: 16 }}>أ+</span>
+          </button>
+        </div>
+
         {page ? (
-          <MushafPageView page={page} markedSurah={progress?.surah} markedAyah={progress?.ayah} onPick={(a) => void bookmark(a)} />
+          <div style={{ fontSize: `${state.settings.quranFont ?? 26}px` }}>
+            <MushafPageView page={page} markedSurah={progress?.surah} markedAyah={progress?.ayah} onPick={(a) => void bookmark(a)} />
+          </div>
         ) : null}
 
         <div className="page-nav">
