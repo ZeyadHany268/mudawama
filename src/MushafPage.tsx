@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import BOOK from './data/mushaf.json';
 
 export interface MushafHeader {
@@ -85,19 +85,52 @@ export function pageOfAyah(surah: number, ayah: number): number | null {
 
 export function MushafPage({
   pageNo,
-  onAyah
+  onAyah,
+  pageWidth = 720,
+  zoom = 1
 }: {
   pageNo: number;
   onAyah?: (ayah: string) => void;
+  pageWidth?: number;
+  zoom?: number;
 }) {
   const page = mushafPageData(pageNo);
   const lines = useMemo(() => (page ? toLines(page) : []), [pageNo]);
+  const innerRef = useRef<HTMLDivElement | null>(null);
+  const [fit, setFit] = useState(18);
+
+  // بنقيس عرض أطول سطر عند الحجم الحالي وبعدين نظبط الحجم على عرض الصفحة،
+  // عشان كل سطر يملا المسافة من غير أي لف كلام مصطنع.
+  useLayoutEffect(() => {
+    const inner = innerRef.current;
+    if (!inner) return;
+    const avail = inner.clientWidth - 2 * parseFloat(getComputedStyle(inner).paddingInlineStart || '0');
+    if (avail < 40) return;
+    let widest = 0;
+    inner.querySelectorAll<HTMLElement>('.mf-line').forEach((line) => {
+      if (line.classList.contains('mf-line--head')) return;
+      const gap = parseFloat(getComputedStyle(line).columnGap || '0') || 0;
+      let w = 0;
+      const kids = line.children;
+      for (let i = 0; i < kids.length; i++) {
+        const el = kids[i] as HTMLElement;
+        if (el.classList.contains('mf-surah') || el.classList.contains('mf-basmala')) return;
+        w += el.getBoundingClientRect().width / (zoom || 1);
+        if (i) w += gap;
+      }
+      if (w > widest) widest = w;
+    });
+    if (!widest) return;
+    const target = Math.max(8, Math.min(46, (fit * avail) / widest));
+    if (Math.abs(target - fit) > 0.2) setFit(Math.round(target * 10) / 10);
+  }, [pageNo, fit, zoom, pageWidth]);
+
   if (!page) return <p className="hint">الصفحة دي مش موجودة.</p>;
 
   return (
-    <div className="mf-frame">
-      <div className="mf-inner">
-        <div className="mf-body">
+    <div className="mf-frame" style={{ width: pageWidth, zoom }}>
+      <div className="mf-inner" ref={innerRef}>
+        <div className="mf-body" style={{ fontSize: `${fit}px` }}>
           {lines.map((line, i) => {
             if (line.kind === 'surah') {
               return (

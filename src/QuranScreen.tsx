@@ -27,8 +27,6 @@ export function QuranScreen({ state, onToast, jumpTo, onJumpDone }: { state: App
   const touchX = useRef<number | null>(null);
   // الصفحة بتتكبر كلها مع بعض: العرض ٢٤em، فالخط بيتحسب من عرض الشاشة × تكبير المستخدم
   const zoom = (state.settings.quranFont ?? 26) / 26;
-  const fit = Math.max(9, Math.min(30, (Math.min(vw, 980) - 76) / 24));
-  const mushafFont = Math.round(fit * zoom * 10) / 10;
   const [loading, setLoading] = useState(false);
   const [query, setQuery] = useState('');
   const progress = state.settings.quran;
@@ -228,9 +226,12 @@ export function QuranScreen({ state, onToast, jumpTo, onJumpDone }: { state: App
               void openPage(dx < 0 ? pageNo + 1 : pageNo - 1);
             }}
           >
-            <div style={{ fontSize: `${mushafFont}px` }}>
-              <MushafSheet pageNo={pageNo} onAyah={() => onToast('وقفتك اتحفظت')} />
-            </div>
+            <MushafSheet
+              pageNo={pageNo}
+              pageWidth={Math.max(300, Math.min(vw - 40, 720))}
+              zoom={zoom}
+              onAyah={() => onToast('وقفتك اتحفظت')}
+            />
           </div>
         ) : null}
 

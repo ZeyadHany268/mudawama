@@ -2003,7 +2003,7 @@ textarea.input {
 }
 
 .mf-frame {
-  width: 24em;
+  width: 100%;
   margin-inline: auto;
   padding: 0.5em;
   border-radius: 16px;
@@ -2043,6 +2043,8 @@ textarea.input {
 .mf-line > button {
   display: inline-flex;
   align-items: center;
+  flex: none;
+  white-space: nowrap;
 }
 
 .mf-line--head,
