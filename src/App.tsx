@@ -159,6 +159,8 @@ function TodayScreen({ state, onToggle, onBump, onOpen, onAdd, onAccount, onQuic
         <p>{arabicDate(new Date())} · {hijriDate(new Date())}</p>
       </div>
 
+      <div className="today-grid">
+        <div className="today-side">
       <PrayerCard state={state} onToast={() => undefined} />
 
       {!sync.signedInEmail() ? (
@@ -180,6 +182,9 @@ function TodayScreen({ state, onToggle, onBump, onOpen, onAdd, onAccount, onQuic
         </div>
       </div>
 
+        </div>
+
+        <div className="today-main">
       <section className="section">
         <div className="section-head">
           <h2 className="section-title">يومك بالترتيب</h2>
@@ -196,6 +201,8 @@ function TodayScreen({ state, onToggle, onBump, onOpen, onAdd, onAccount, onQuic
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
         ضيف عادة أو تاسك
       </button>
+        </div>
+      </div>
     </>
   );
 }

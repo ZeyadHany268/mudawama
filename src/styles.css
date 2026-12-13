@@ -1841,3 +1841,23 @@ textarea.input {
   border: 1px solid var(--line, rgba(255, 255, 255, 0.08));
   white-space: nowrap;
 }
+
+/* ---------- تابلت ولابتوب: عمودين بدل عمود موبايل ممدود ---------- */
+.today-grid {
+  display: grid;
+  gap: var(--s-5);
+  align-items: start;
+}
+
+.today-side,
+.today-main {
+  min-width: 0;
+}
+
+@media (min-width: 1000px) {
+  .today-grid {
+    grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
+  }
+  .today-side .hero { margin-bottom: 0; }
+  .today-main .section { margin-top: 0; }
+}
