@@ -19,10 +19,20 @@ const SEED: SeedRow[] = [
   { name: 'ورد القرآن', kind: 'quran', icon: 'book', target: 4 }
 ];
 
+// كل جهاز بياخد معرّفات فريدة، عشان معرّفات البذرة الثابتة كانت بتتصادم بين المستخدمين
+// على نفس قاعدة البيانات (id هو المفتاح الأساسي على مستوى الجدول كله).
+export function installTag(): string {
+  const rnd = typeof crypto !== 'undefined' && 'randomUUID' in crypto
+    ? crypto.randomUUID().replace(/-/g, '').slice(0, 10)
+    : Math.random().toString(36).slice(2, 12);
+  return rnd;
+}
+
 export function seedHabits(): Habit[] {
   const now = new Date().toISOString();
+  const tag = installTag();
   return SEED.map((row, i) => ({
-    id: `h-${i + 1}-seed`,
+    id: `h-${tag}-${i + 1}`,
     name: row.name,
     kind: row.kind,
     icon: row.icon,

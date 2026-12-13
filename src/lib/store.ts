@@ -63,13 +63,36 @@ function uid(prefix: string): string {
 }
 
 export async function initStore(): Promise<void> {
-  const [habits, entries, settings] = await Promise.all([
+  const [habits, rawEntries, settings] = await Promise.all([
     db.getAll<Habit>(db.STORE_HABITS),
     db.getAll<Entry>(db.STORE_ENTRIES),
     db.getMeta<Settings>('settings')
   ]);
 
   let habitList = habits.filter((h) => !h.deleted);
+  let entries = rawEntries;
+
+  // ترحيل: معرّفات البذرة القديمة (h-1-seed) كانت ثابتة وبتتصادم مع مستخدمين تانيين
+  // على نفس المشروع، فالمزامنة كانت بترجع 403. بنعيد توليدها مرة واحدة.
+  const legacy = /^h-\d+-seed$/;
+  const remap = new Map<string, string>();
+  for (const h of habitList) if (legacy.test(h.id)) remap.set(h.id, uid('h'));
+  if (remap.size) {
+    const now = new Date().toISOString();
+    const oldHabitIds = [...remap.keys()];
+    habitList = habitList.map((h) => (remap.has(h.id) ? { ...h, id: remap.get(h.id) as string, updatedAt: now } : h));
+    const oldEntryIds: string[] = [];
+    entries = entries.map((e) => {
+      const nextHabit = remap.get(e.habitId);
+      if (!nextHabit) return e;
+      oldEntryIds.push(e.id);
+      return { ...e, id: `${nextHabit}|${e.date}`, habitId: nextHabit, updatedAt: now };
+    });
+    await db.delMany(db.STORE_HABITS, oldHabitIds);
+    await db.delMany(db.STORE_ENTRIES, oldEntryIds);
+    await db.putMany(db.STORE_HABITS, habitList);
+    await db.putMany(db.STORE_ENTRIES, entries);
+  }
   if (!habitList.length) {
     habitList = seedHabits();
     await db.putMany(db.STORE_HABITS, habitList);
