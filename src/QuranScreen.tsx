@@ -71,6 +71,13 @@ export function QuranScreen({ state, onToast, jumpTo, onJumpDone }: { state: App
     }
   };
 
+  // في وضع القراءة العادية لازم نجيب نص الصفحة، لأن التاب بيفتح على آخر صفحة محفوظة.
+  useEffect(() => {
+    if (view !== 'plain' || pageNo === null || page || loading) return;
+    void openPage(pageNo);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view, pageNo, page, loading]);
+
   const openSurah = async (n: number) => {
     try {
       const ayahs = await surah(n);
