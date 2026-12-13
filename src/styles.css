@@ -1828,3 +1828,16 @@ textarea.input {
 @media (prefers-reduced-motion: reduce) {
   .skeleton, .skeleton-block { animation: none; }
 }
+
+/* وقت العادة في ترتيب اليوم */
+.habit-at {
+  flex: 0 0 auto;
+  align-self: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  color: var(--muted);
+  background: var(--surface-2, rgba(255, 255, 255, 0.05));
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.08));
+  white-space: nowrap;
+}

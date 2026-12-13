@@ -19,6 +19,9 @@ import { QuranScreen } from './QuranScreen';
 import { WirdPage } from './WirdPage';
 import { AdhkarPage } from './AdhkarPage';
 import { kindForHabit, type AdhkarKind } from './lib/adhkar';
+import { orderDay, fmtClock } from './lib/dayOrder';
+import { syncNativeReminders } from './lib/notify';
+import { timingsFor, type DayTimes } from './lib/prayer';
 
 type Tab = 'today' | 'quran' | 'insights' | 'habits' | 'settings';
 
@@ -39,8 +42,8 @@ function useHashRoute(): string {
 const ICONS = GLYPH_KEYS;
 const COLORS = ['#34d399', '#60a5fa', '#f5b544', '#a78bfa', '#f472b6', '#fb923c'];
 
-function HabitRow({ habit, state, onToggle, onBump, onOpen, onQuickOpen }: {
-  habit: Habit; state: AppState;
+function HabitRow({ habit, at, state, onToggle, onBump, onOpen, onQuickOpen }: {
+  habit: Habit; at?: string; state: AppState;
   onToggle: (h: Habit) => void; onBump: (h: Habit, d: number) => void; onOpen: (h: Habit) => void;
   onQuickOpen: (h: Habit) => void;
 }) {
@@ -100,6 +103,7 @@ function HabitRow({ habit, state, onToggle, onBump, onOpen, onQuickOpen }: {
         </span>
       ) : null}
       <button className={`check ${pop ? 'pop' : ''}`} onClick={tap} aria-label={`تحديد ${habit.name}`}><Check on={done} /></button>
+      {at ? <span className="habit-at num">{at}</span> : null}
       <button className="icon-btn" onClick={() => onOpen(habit)} aria-label={`تفاصيل ${habit.name}`} style={{ width: 30, height: 30 }}>
         <Glyph name="chevron" size={14} />
       </button>
@@ -116,12 +120,18 @@ function TodayScreen({ state, onToggle, onBump, onOpen, onAdd, onAccount, onQuic
   const stat = dayStat(state.habits, state.index, today);
   const streak = overallStreak(state.habits, state.index, state.settings.threshold);
   const habits = activeHabits(state.habits);
-  const groups = useMemo(
-    () => (['prayer', 'dhikr', 'quran', 'custom'] as HabitKind[])
-      .map((kind) => ({ kind, list: habits.filter((h) => h.kind === kind) }))
-      .filter((g) => g.list.length > 0),
-    [habits]
-  );
+  const [times, setTimes] = useState<DayTimes | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const { lat, lon, method } = state.settings.prayer;
+    timingsFor(lat, lon, method, today)
+      .then((d) => alive && setTimes(d))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [state.settings.prayer, today]);
+  const day = useMemo(() => orderDay(habits, times), [habits, times]);
   const allDone = stat.total > 0 && stat.done === stat.total;
 
   return (
@@ -152,22 +162,17 @@ function TodayScreen({ state, onToggle, onBump, onOpen, onAdd, onAccount, onQuic
         </div>
       </div>
 
-      {groups.map((group) => {
-        const doneCount = group.list.filter((h) => entryValue(h.id, today) >= Math.max(1, h.target)).length;
-        return (
-          <section className="section" key={group.kind}>
-            <div className="section-head">
-              <h2 className="section-title">{KIND_LABEL[group.kind]}</h2>
-              <span className="section-count num">{doneCount} من {group.list.length}</span>
-            </div>
-            <div className="habit-list two">
-              {group.list.map((habit) => (
-                <HabitRow key={habit.id} habit={habit} state={state} onToggle={onToggle} onBump={onBump} onOpen={onOpen} onQuickOpen={onQuickOpen} />
-              ))}
-            </div>
-          </section>
-        );
-      })}
+      <section className="section">
+        <div className="section-head">
+          <h2 className="section-title">يومك بالترتيب</h2>
+          <span className="section-count num">{stat.done} من {stat.total}</span>
+        </div>
+        <div className="habit-list two">
+          {day.map(({ habit, at }) => (
+            <HabitRow key={habit.id} habit={habit} at={fmtClock(at)} state={state} onToggle={onToggle} onBump={onBump} onOpen={onOpen} onQuickOpen={onQuickOpen} />
+          ))}
+        </div>
+      </section>
 
       <button className="add-row" onClick={onAdd}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
@@ -745,6 +750,12 @@ export default function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = state.settings.theme;
   }, [state.settings.theme]);
+
+  // إشعارات حقيقية على أندرويد: بنعيد الجدولة كل مرة التطبيق يفتح، فالتوقيت يفضل مطابق للمواقيت.
+  useEffect(() => {
+    if (!state.settings.welcomed) return;
+    void syncNativeReminders(state.settings.prayer);
+  }, [state.settings.welcomed, state.settings.prayer]);
 
   useEffect(() => {
     if (!toast) return;

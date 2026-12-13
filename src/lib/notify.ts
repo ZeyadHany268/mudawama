@@ -1,0 +1,92 @@
+import { Capacitor } from '@capacitor/core';
+import { LocalNotifications } from '@capacitor/local-notifications';
+import { PRAYERS, timingsFor } from './prayer';
+import { dayKey } from './dates';
+import type { PrayerPrefs } from './types';
+
+// إشعارات حقيقية على أندرويد (شغالة والتطبيق مقفول) عن طريق Capacitor Local Notifications.
+// على الويب المتصفح مش بيسمح بإشعارات مجدولة والتطبيق مقفول، فبنعتمد على PrayerCard وهي مفتوحة.
+export const isNative = () => Capacitor.isNativePlatform();
+
+const IDS: Record<string, number> = { Fajr: 101, Dhuhr: 102, Asr: 103, Maghrib: 104, Isha: 105, Morning: 106, Evening: 107, Wird: 108 };
+
+function at(hhmm: string, dayOffset: number): Date | null {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm.trim());
+  if (!m) return null;
+  const d = new Date();
+  d.setDate(d.getDate() + dayOffset);
+  d.setHours(Number(m[1]), Number(m[2]), 0, 0);
+  return d;
+}
+
+function shift(date: Date, minutes: number): Date {
+  return new Date(date.getTime() + minutes * 60000);
+}
+
+export type ReminderResult = 'native' | 'web' | 'denied' | 'error';
+
+export async function syncNativeReminders(prefs: PrayerPrefs): Promise<ReminderResult> {
+  if (!isNative()) return 'web';
+  try {
+    const perm = await LocalNotifications.checkPermissions();
+    if (perm.display !== 'granted') {
+      const asked = await LocalNotifications.requestPermissions();
+      if (asked.display !== 'granted') return 'denied';
+    }
+    await LocalNotifications.cancel({ notifications: Object.values(IDS).map((id) => ({ id })) });
+
+    const wanted = Object.keys(prefs.notify ?? {}).filter((k) => prefs.notify[k]);
+    if (wanted.length === 0) return 'native';
+
+    const notifications: { id: number; title: string; body: string; schedule: { at: Date }; smallIcon?: string }[] = [];
+    for (let day = 0; day < 2; day++) {
+      const d = new Date();
+      d.setDate(d.getDate() + day);
+      const key = dayKey(d);
+      let times: Awaited<ReturnType<typeof timingsFor>> | null = null;
+      try {
+        times = await timingsFor(prefs.lat, prefs.lon, prefs.method, key);
+      } catch {
+        times = null;
+      }
+      if (!times) continue;
+      for (const p of PRAYERS) {
+        if (!wanted.includes(p.key)) continue;
+        const when = at(times.times[p.key], day);
+        if (!when || when.getTime() < Date.now()) continue;
+        notifications.push({
+          id: IDS[p.key] + day * 100,
+          title: 'مُداومة',
+          body: `حان الآن وقت صلاة ${p.label} (${times.times[p.key]})`,
+          schedule: { at: when },
+          smallIcon: 'ic_stat_icon_config_sample'
+        });
+      }
+      const fajr = at(times.times.Fajr, day);
+      const asr = at(times.times.Asr, day);
+      if (wanted.includes('Morning') && fajr) {
+        const when = shift(fajr, 45);
+        if (when.getTime() > Date.now()) {
+          notifications.push({ id: IDS.Morning + day * 100, title: 'مُداومة', body: 'وقت أذكار الصباح 🌤', schedule: { at: when } });
+        }
+      }
+      if (wanted.includes('Evening') && asr) {
+        const when = shift(asr, 35);
+        if (when.getTime() > Date.now()) {
+          notifications.push({ id: IDS.Evening + day * 100, title: 'مُداومة', body: 'وقت أذكار المساء 🌙', schedule: { at: when } });
+        }
+      }
+      if (wanted.includes('Wird') && fajr) {
+        const when = shift(fajr, 120);
+        if (when.getTime() > Date.now()) {
+          notifications.push({ id: IDS.Wird + day * 100, title: 'مُداومة', body: 'ورد القرآن مستنيك 📖', schedule: { at: when } });
+        }
+      }
+    }
+    if (notifications.length === 0) return 'native';
+    await LocalNotifications.schedule({ notifications });
+    return 'native';
+  } catch {
+    return 'error';
+  }
+}
