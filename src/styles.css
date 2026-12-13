@@ -1861,3 +1861,9 @@ textarea.input {
   .today-side .hero { margin-bottom: 0; }
   .today-main .section { margin-top: 0; }
 }
+
+/* على اللابتوب: قائمة اليوم عمود واحد داخل العمود الضيق، عشان الأسماء العربية ما تتقصّش */
+@media (min-width: 1000px) {
+  .today-main .habit-list.two { grid-template-columns: minmax(0, 1fr); }
+  .today-main .habit { padding-block: var(--s-3); }
+}
