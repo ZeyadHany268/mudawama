@@ -22,12 +22,29 @@ import { kindForHabit, type AdhkarKind } from './lib/adhkar';
 import { orderDay, fmtClock } from './lib/dayOrder';
 import { syncNativeReminders } from './lib/notify';
 import { pushWidget } from './lib/widget';
+import { configureBackgroundSync, pushBackgroundSnapshot } from './lib/backgroundSync';
 import { timingsFor, type DayTimes } from './lib/prayer';
 
 type Tab = 'today' | 'quran' | 'insights' | 'habits' | 'settings';
 
 function navigate(hash: string) {
   if (window.location.hash !== hash) window.location.hash = hash;
+}
+
+function syncLabel(status: string): string {
+  if (status === 'synced') return 'متزامن';
+  if (status === 'syncing') return 'بزامن…';
+  if (status === 'pending') return 'مستني مزامنة';
+  if (status === 'offline') return 'مفيش نت';
+  return 'جاهز';
+}
+
+function syncHint(status: string): string {
+  if (status === 'synced') return 'كل حاجة اتحفظت على حسابك';
+  if (status === 'syncing') return 'برفع التغييرات دلوقتي';
+  if (status === 'pending') return 'التغييرات محفوظة على الجهاز وهتترفع لوحدها';
+  if (status === 'offline') return 'من غير نت — كل حاجة محفوظة وهتترفع لما النت يرجع';
+  return 'بياناتك محفوظة على جهازك';
 }
 
 function useHashRoute(): string {
@@ -510,9 +527,9 @@ function AuthForm({ state, onToast, autoFocusEmail }: { state: AppState; onToast
 }
 
 function AccountSection({ state, onToast }: { state: AppState; onToast: (m: string) => void }) {
-  const [busy, setBusy] = useState('');
   const signedIn = sync.signedInEmail();
   const configured = sync.isConfigured();
+  const syncState = sync.useSyncState();
 
   if (!configured) {
     return (
@@ -530,7 +547,11 @@ function AccountSection({ state, onToast }: { state: AppState; onToast: (m: stri
       <div className="panel">
         <div className="panel-head">
           <h2 className="panel-title">الحساب</h2>
-          {signedIn ? <span className="panel-note chip chip-brand" style={{ border: 0 }}>متزامن</span> : null}
+          {signedIn ? (
+            <span className={`panel-note chip ${syncState.status === 'synced' ? 'chip-brand' : syncState.status === 'pending' || syncState.status === 'syncing' ? 'chip-gold' : ''}`} style={{ border: 0 }}>
+              {syncLabel(syncState.status)}
+            </span>
+          ) : null}
         </div>
 
         {signedIn ? (
@@ -547,25 +568,11 @@ function AccountSection({ state, onToast }: { state: AppState; onToast: (m: stri
                   : 'لسه'}
               </span>
             </div>
+            <div className="row-between">
+              <span className="hint">الحالة</span>
+              <span className="hint">{syncHint(syncState.status)}</span>
+            </div>
             <div style={{ display: 'flex', gap: 8 }} className="mt-3">
-              <button
-                className="btn btn-primary btn-sm"
-                style={{ flex: 1 }}
-                disabled={busy !== ''}
-                onClick={async () => {
-                  setBusy('sync');
-                  try {
-                    const r = await sync.syncNow();
-                    onToast(`اتزامن — ${r.pulled} تحديث جديد`);
-                  } catch (e) {
-                    onToast(e instanceof Error ? e.message : 'المزامنة فشلت');
-                  } finally {
-                    setBusy('');
-                  }
-                }}
-              >
-                {busy === 'sync' ? 'بزامن…' : 'زامن دلوقتي'}
-              </button>
               <button className="btn btn-ghost btn-sm" onClick={() => { sync.signOut(); onToast('اتسجل خروج'); }}>خروج</button>
             </div>
           </>
@@ -751,6 +758,13 @@ export default function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = state.settings.theme;
   }, [state.settings.theme]);
+
+  // نسخة الخلفية: أي تغيير بيتساب للأندرويد يرفعه لما يكون فيه نت.
+  useEffect(() => {
+    if (!state.ready) return;
+    void configureBackgroundSync();
+    void pushBackgroundSnapshot(state);
+  }, [state.ready, state.habits, state.entries, state.settings.quran]);
 
   // ودجت الشاشة الرئيسية: بنحدّثها مع أي تغيير في العادات أو التسجيلات.
   useEffect(() => {

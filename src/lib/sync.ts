@@ -1,4 +1,6 @@
 import type { Entry, Habit } from './types';
+import { useSyncExternalStore } from 'react';
+
 import { getState, replaceAll, updateSettings, setPushHook } from './store';
 import { BACKEND } from './config';
 
@@ -120,6 +122,10 @@ function saveSession(session: Session | null) {
 
 export function signedInEmail(): string | null {
   return loadSession()?.email ?? null;
+}
+
+export function syncConfig(): { url: string; anonKey: string } {
+  return cfg();
 }
 
 function base(): string {
@@ -294,6 +300,53 @@ export interface SyncResult {
 
 let syncing = false;
 
+export interface SyncRows {
+  habitRows: Record<string, unknown>[];
+  entryRows: Record<string, unknown>[];
+  quranRow: Record<string, unknown> | null;
+}
+
+/** نفس الصفوف اللي بتترفع للسيرفر، عشان الشغل في الخلفية يرفع نفس الحاجة بالظبط. */
+export function buildRows(habits: Habit[], entries: Entry[], session: Session): SyncRows {
+  const habitRows = habits.map((h) => ({
+    id: h.id,
+    user_id: session.user_id,
+    name: h.name,
+    kind: h.kind,
+    icon: h.icon,
+    color: h.color,
+    target: h.target,
+    sort: h.sort,
+    archived: h.archived,
+    deleted: h.deleted,
+    created_at: h.createdAt,
+    updated_at: h.updatedAt
+  }));
+  const entryRows = entries.map((e) => ({
+    id: e.id,
+    user_id: session.user_id,
+    habit_id: e.habitId,
+    date: e.date,
+    value: e.value,
+    deleted: e.deleted,
+    updated_at: e.updatedAt
+  }));
+  const quran = getState().settings.quran;
+  const quranRow = quran
+    ? {
+        user_id: session.user_id,
+        surah: quran.surah,
+        ayah: quran.ayah,
+        page: quran.page,
+        juz: quran.juz,
+        surah_name: quran.surahName,
+        read_pages: quran.readPages ?? 0,
+        updated_at: quran.updatedAt
+      }
+    : null;
+  return { habitRows, entryRows, quranRow };
+}
+
 export async function syncNow(): Promise<SyncResult> {
   if (!isConfigured()) throw new Error('مفيش إعدادات مزامنة');
   if (syncing) throw new Error('فيه مزامنة شغالة دلوقتي');
@@ -371,42 +424,13 @@ export async function syncNow(): Promise<SyncResult> {
     const entries = [...localEntries.values()];
     await replaceAll(habits, entries);
 
-    const habitRows = habits.map((h) => ({
-      id: h.id,
-      user_id: session.user_id,
-      name: h.name,
-      kind: h.kind,
-      icon: h.icon,
-      color: h.color,
-      target: h.target,
-      sort: h.sort,
-      archived: h.archived,
-      deleted: h.deleted,
-      created_at: h.createdAt,
-      updated_at: h.updatedAt
-    }));
-
-    const entryRows = entries.map((e) => ({
-      id: e.id,
-      user_id: session.user_id,
-      habit_id: e.habitId,
-      date: e.date,
-      value: e.value,
-      deleted: e.deleted,
-      updated_at: e.updatedAt
-    }));
-
+    const rows = buildRows(habits, entries, session);
+    const { habitRows, entryRows } = rows;
     await pushRows('habits', habitRows, session);
     await pushRows('entries', entryRows, session);
 
-    const quran = getState().settings.quran;
-    if (quran) {
-      await pushRows(
-        'quran_progress',
-        [{ user_id: session.user_id, surah: quran.surah, ayah: quran.ayah, page: quran.page, juz: quran.juz, surah_name: quran.surahName, read_pages: quran.readPages ?? 0, updated_at: quran.updatedAt }],
-        session,
-        'user_id'
-      );
+    if (rows.quranRow) {
+      await pushRows('quran_progress', [rows.quranRow], session, 'user_id');
     }
 
     const at = new Date().toISOString();
@@ -424,15 +448,109 @@ export async function testConnection(): Promise<string> {
 }
 
 let pushTimer: number | null = null;
+let retryTimer: number | null = null;
+let retryDelay = 5000;
+
+export type SyncStatus = 'idle' | 'syncing' | 'synced' | 'pending' | 'offline';
+export interface SyncState {
+  status: SyncStatus;
+  lastAt: string | null;
+}
+
+let syncState: SyncState = { status: 'idle', lastAt: null };
+const statusListeners = new Set<() => void>();
+
+function setSyncState(next: SyncState): void {
+  syncState = next;
+  statusListeners.forEach((fn) => fn());
+}
+
+export function subscribeSyncState(fn: () => void): () => void {
+  statusListeners.add(fn);
+  return () => {
+    statusListeners.delete(fn);
+  };
+}
+
+export function getSyncState(): SyncState {
+  return syncState;
+}
+
+export function useSyncState(): SyncState {
+  return useSyncExternalStore(subscribeSyncState, getSyncState, getSyncState);
+}
+
+function clearRetry(): void {
+  if (retryTimer) {
+    window.clearTimeout(retryTimer);
+    retryTimer = null;
+  }
+}
+
+function scheduleRetry(): void {
+  clearRetry();
+  const wait = retryDelay;
+  retryDelay = Math.min(retryDelay * 2, 120000);
+  retryTimer = window.setTimeout(() => {
+    retryTimer = null;
+    void runSync();
+  }, wait);
+}
+
+function isOffline(): boolean {
+  return typeof navigator !== 'undefined' && navigator.onLine === false;
+}
+
+/** مزامنة واحدة، وبتسجّل الحالة الحقيقية: متزامن / مستني / مفيش نت. الفشل مش بيضيّع أي كتابة محلية. */
+async function runSync(): Promise<void> {
+  if (!isConfigured() || !loadSession()) return;
+  if (syncing) return;
+  setSyncState({ ...syncState, status: 'syncing' });
+  try {
+    await syncNow();
+    retryDelay = 5000;
+    clearRetry();
+    setSyncState({ status: 'synced', lastAt: new Date().toISOString() });
+  } catch {
+    setSyncState({ ...syncState, status: isOffline() ? 'offline' : 'pending' });
+    scheduleRetry();
+  }
+}
+
+function schedulePush(delay = 2000): void {
+  if (pushTimer) window.clearTimeout(pushTimer);
+  pushTimer = window.setTimeout(() => {
+    pushTimer = null;
+    void runSync();
+  }, delay);
+}
 
 export function initAutoSync(): void {
+  // أي كتابة محلية بتتزمّن في خلال ثانيتين
   setPushHook(() => {
     if (!isConfigured() || !loadSession()) return;
-    if (pushTimer) window.clearTimeout(pushTimer);
-    pushTimer = window.setTimeout(() => {
-      syncNow().catch(() => {
-        /* offline or session expired: local data is still saved */
-      });
-    }, 4000);
+    setSyncState({ ...syncState, status: 'pending' });
+    schedulePush();
   });
+
+  // مزامنة عند فتح التطبيق، وعند الرجوع له، وقبل ما يتقفل
+  const onVisibility = () => {
+    if (document.visibilityState === 'visible') void runSync();
+    else void runSync();
+  };
+  document.addEventListener('visibilitychange', onVisibility);
+  window.addEventListener('pagehide', () => void runSync());
+  window.addEventListener('focus', () => void runSync());
+  window.addEventListener('online', () => {
+    retryDelay = 5000;
+    void runSync();
+  });
+  window.addEventListener('offline', () => setSyncState({ ...syncState, status: 'offline' }));
+
+  // سحب دوري طول ما التطبيق مفتوح
+  window.setInterval(() => {
+    if (document.visibilityState === 'visible') void runSync();
+  }, 60000);
+
+  void runSync();
 }
