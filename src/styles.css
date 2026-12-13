@@ -1973,3 +1973,12 @@ textarea.input {
   border-radius: 999px;
   background: var(--brand);
 }
+
+/* على اللابتوب عمود اليوم بيفضل ثابت مع السكرول، فمفيش فراغ ميت تحت الكارت */
+@media (min-width: 1000px) {
+  .today-side {
+    position: sticky;
+    top: var(--s-5);
+    align-self: start;
+  }
+}
