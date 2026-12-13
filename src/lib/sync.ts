@@ -1,5 +1,6 @@
 import type { Entry, Habit } from './types';
 import { getState, replaceAll, updateSettings, setPushHook } from './store';
+import { BACKEND } from './config';
 
 const SESSION_KEY = 'mudawama.session.v1';
 const PAGE = 500;
@@ -88,7 +89,10 @@ create policy "own quran" on public.quran_progress
   with check (auth.uid() = user_id);`;
 
 function cfg() {
-  return getState().settings.sync;
+  const local = getState().settings.sync;
+  // A value saved by an older build wins, so an existing install keeps working.
+  if (local.url && local.anonKey) return local;
+  return { url: BACKEND.url, anonKey: BACKEND.key, email: local.email };
 }
 
 export function isConfigured(): boolean {

@@ -13,6 +13,7 @@ import { KIND_COLOR, KIND_LABEL, KINDS, type Habit, type HabitKind } from './lib
 import { Bars, Check, Heatmap, IconBook, IconChart, IconGear, IconList, IconToday, Ring, Sheet, Spark, Toast } from './components';
 import { Glyph, GLYPH_KEYS } from './Glyph';
 import * as sync from './lib/sync';
+import { BACKEND } from './lib/config';
 import { PrayerCard } from './PrayerCard';
 import { QuranScreen } from './QuranScreen';
 import { WirdPage } from './WirdPage';
@@ -426,141 +427,145 @@ function HabitDetail({ habit, state, onClose, onRead }: { habit: Habit; state: A
   );
 }
 
-function SyncPanel({ state, onToast }: { state: AppState; onToast: (m: string) => void }) {
-  const [url, setUrl] = useState(state.settings.sync.url);
-  const [key, setKey] = useState(state.settings.sync.anonKey);
+function AuthForm({ state, onToast, autoFocusEmail }: { state: AppState; onToast: (m: string) => void; autoFocusEmail?: boolean }) {
+  const [mode, setMode] = useState<'in' | 'up'>('in');
   const [email, setEmail] = useState(state.settings.sync.email);
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
-  const [showSql, setShowSql] = useState(false);
-  const signedIn = sync.signedInEmail();
-  const configured = sync.isConfigured();
 
-  const run = async (label: string, fn: () => Promise<string>) => {
-    setBusy(label);
+  const submit = async () => {
+    const mail = email.trim();
+    if (!mail || password.length < 6) {
+      setError('اكتب إيميل صح وباسورد ٦ حروف على الأقل');
+      return;
+    }
+    setBusy(mode);
     setError('');
     try {
-      onToast(await fn());
+      await updateSettings({ sync: { email: mail } });
+      if (mode === 'in') {
+        await sync.signIn(mail, password);
+        const r = await sync.syncNow();
+        onToast(r.pulled > 0 ? `أهلاً بيك تاني — نزّلت ${r.pulled} تحديث` : 'دخلت، وبياناتك بتتزامن');
+      } else {
+        onToast(await sync.signUp(mail, password));
+      }
+      setPassword('');
     } catch (e) {
-      const msg = e instanceof Error ? e.message : 'حصل خطأ';
-      setError(/permission denied/i.test(msg) ? `${msg} — شغّل سكريبت الصلاحيات (SQL) تاني من الأول.` : msg);
+      setError(e instanceof Error ? e.message : 'حصل خطأ، جرب تاني');
     } finally {
       setBusy('');
     }
   };
 
   return (
+    <div className="stack-3">
+      <div className="seg">
+        <button type="button" aria-pressed={mode === 'in'} onClick={() => { setMode('in'); setError(''); }}>دخول</button>
+        <button type="button" aria-pressed={mode === 'up'} onClick={() => { setMode('up'); setError(''); }}>حساب جديد</button>
+      </div>
+      <label className="field" style={{ marginBottom: 0 }}>
+        <span className="field-label">الإيميل</span>
+        <input
+          className="input"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="you@example.com"
+          dir="ltr"
+          autoComplete="email"
+          autoFocus={autoFocusEmail}
+        />
+      </label>
+      <label className="field" style={{ marginBottom: 0 }}>
+        <span className="field-label">الباسورد</span>
+        <input
+          className="input"
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="••••••••"
+          dir="ltr"
+          autoComplete={mode === 'in' ? 'current-password' : 'new-password'}
+          onKeyDown={(e) => { if (e.key === 'Enter') void submit(); }}
+        />
+      </label>
+      {error ? <div className="callout" data-tone="warn"><span>{error}</span></div> : null}
+      <button className="btn btn-primary btn-block" onClick={() => void submit()} disabled={busy !== ''}>
+        {busy === 'in' ? 'بدخل…' : busy === 'up' ? 'بعمل الحساب…' : mode === 'in' ? 'دخول' : 'اعمل حساب'}
+      </button>
+      <p className="hint">
+        {mode === 'in'
+          ? 'نفس الإيميل على الموبايل واللابتوب = نفس البيانات.'
+          : 'لو ظهرلك إن الحساب محتاج تأكيد، أكّد الإيميل من الرسالة وبعدها ادخل.'}
+      </p>
+    </div>
+  );
+}
+
+function AccountSection({ state, onToast }: { state: AppState; onToast: (m: string) => void }) {
+  const [busy, setBusy] = useState('');
+  const signedIn = sync.signedInEmail();
+  const configured = sync.isConfigured();
+
+  if (!configured) {
+    return (
+      <section className="section">
+        <div className="panel">
+          <div className="panel-head"><h2 className="panel-title">الحساب</h2></div>
+          <p className="hint">المزامنة مش متاحة في النسخة دي. بياناتك محفوظة على الجهاز وشغالة عادي.</p>
+        </div>
+      </section>
+    );
+  }
+
+  return (
     <section className="section">
       <div className="panel">
         <div className="panel-head">
-          <h2 className="panel-title">المزامنة بين الموبايل واللابتوب</h2>
-          <span className="panel-note">اختياري · مجاني</span>
+          <h2 className="panel-title">الحساب</h2>
+          {signedIn ? <span className="panel-note chip chip-brand" style={{ border: 0 }}>متزامن</span> : null}
         </div>
 
-        {!configured ? (
+        {signedIn ? (
           <>
-            <p className="hint">
-              التطبيق شغال على الجهاز لوحده من غير أي حساب. عشان نفس العادات تبان على الموبايل واللابتوب مع بعض، اربطه بمشروع
-              Supabase مجاني (٥٠٠ ميجا ومستخدمين مجانًا للأبد، من غير كارت).
-            </p>
-            <ol className="hint mt-3" style={{ paddingInlineStart: 18 }}>
-              <li>اعمل مشروع على supabase.com.</li>
-              <li>افتح SQL Editor، الصق السكريبت ده وشغّله.</li>
-              <li>من Project Settings → API انسخ الـProject URL والـanon key.</li>
-              <li>حطهم تحت، وبعدها سجّل دخول بنفس الإيميل على الجهازين.</li>
-            </ol>
-            <button className="btn btn-ghost btn-sm mt-3" onClick={() => setShowSql((v) => !v)}>
-              {showSql ? 'اقفل السكريبت' : 'اعرض سكريبت SQL'}
-            </button>
-            {showSql ? (
-              <div className="mt-3">
-                <pre className="mono">{sync.SETUP_SQL}</pre>
-                <button
-                  className="btn btn-ghost btn-sm mt-3"
-                  onClick={() => {
-                    navigator.clipboard?.writeText(sync.SETUP_SQL).then(
-                      () => onToast('اتنسخ'),
-                      () => onToast('النسخ مش متاح، اختاره بإيدك')
-                    );
-                  }}
-                >
-                  انسخ السكريبت
-                </button>
-              </div>
-            ) : null}
+            <div className="row-between">
+              <span className="hint">مسجل دخول</span>
+              <b dir="ltr" style={{ fontSize: 'var(--t-2)' }}>{signedIn}</b>
+            </div>
+            <div className="row-between">
+              <span className="hint">آخر مزامنة</span>
+              <span className="hint num">
+                {state.settings.lastSyncAt
+                  ? new Date(state.settings.lastSyncAt).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', numberingSystem: 'latn' })
+                  : 'لسه'}
+              </span>
+            </div>
+            <div style={{ display: 'flex', gap: 8 }} className="mt-3">
+              <button
+                className="btn btn-primary btn-sm"
+                style={{ flex: 1 }}
+                disabled={busy !== ''}
+                onClick={async () => {
+                  setBusy('sync');
+                  try {
+                    const r = await sync.syncNow();
+                    onToast(`اتزامن — ${r.pulled} تحديث جديد`);
+                  } catch (e) {
+                    onToast(e instanceof Error ? e.message : 'المزامنة فشلت');
+                  } finally {
+                    setBusy('');
+                  }
+                }}
+              >
+                {busy === 'sync' ? 'بزامن…' : 'زامن دلوقتي'}
+              </button>
+              <button className="btn btn-ghost btn-sm" onClick={() => { sync.signOut(); onToast('اتسجل خروج'); }}>خروج</button>
+            </div>
           </>
-        ) : null}
-
-        <div className="mt-4">
-          <label className="field">
-            <span className="field-label">Project URL</span>
-            <input className="input" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://xxxx.supabase.co" dir="ltr" />
-          </label>
-          <label className="field">
-            <span className="field-label">anon public key</span>
-            <input className="input" value={key} onChange={(e) => setKey(e.target.value)} placeholder="eyJhbGciOi..." dir="ltr" />
-          </label>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button className="btn btn-ghost btn-sm" onClick={() => run('config', async () => {
-              await updateSettings({ sync: { url: url.trim().replace(/\/+$/, ''), anonKey: key.trim(), email: email.trim() } });
-              return 'اتحفظت الإعدادات';
-            })} disabled={busy !== ''}>احفظ</button>
-            <button className="btn btn-ghost btn-sm" onClick={() => run('test', () => sync.testConnection())} disabled={!url || !key || busy !== ''}>
-              {busy === 'test' ? 'بجرّب…' : 'اختبر الاتصال'}
-            </button>
-          </div>
-        </div>
-
-        {configured ? (
-          signedIn ? (
-            <div className="mt-4">
-              <div className="row-between">
-                <span className="hint">مسجل دخول: <b dir="ltr">{signedIn}</b></span>
-                <span className="hint">{state.settings.lastSyncAt ? `آخر مزامنة ${new Date(state.settings.lastSyncAt).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', numberingSystem: 'latn' })}` : 'لسه مزامنة أولى'}</span>
-              </div>
-              <div style={{ display: 'flex', gap: 8 }} className="mt-3">
-                <button className="btn btn-primary btn-sm" style={{ flex: 1 }} onClick={() => run('sync', async () => {
-                  const r = await sync.syncNow();
-                  return `اتزامن: ${r.pulled} جديد من السحابة`;
-                })} disabled={busy !== ''}>
-                  {busy === 'sync' ? 'بزامن…' : 'زامن دلوقتي'}
-                </button>
-                <button className="btn btn-ghost btn-sm" onClick={() => { sync.signOut(); onToast('اتسجل خروج'); }}>خروج</button>
-              </div>
-            </div>
-          ) : (
-            <div className="mt-4">
-              <label className="field">
-                <span className="field-label">الإيميل</span>
-                <input className="input" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" dir="ltr" autoComplete="email" />
-              </label>
-              <label className="field">
-                <span className="field-label">الباسورد</span>
-                <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" dir="ltr" autoComplete="current-password" />
-              </label>
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button className="btn btn-primary btn-sm" style={{ flex: 1 }} onClick={() => run('signin', async () => {
-                  await updateSettings({ sync: { email: email.trim() } });
-                  await sync.signIn(email.trim(), password);
-                  const r = await sync.syncNow();
-                  return `دخلت واتزامن: ${r.pulled} جديد`;
-                })} disabled={!email || !password || busy !== ''}>
-                  {busy === 'signin' ? 'بدخل…' : 'دخول ومزامنة'}
-                </button>
-                <button className="btn btn-ghost btn-sm" onClick={() => run('signup', async () => {
-                  await updateSettings({ sync: { email: email.trim() } });
-                  return sync.signUp(email.trim(), password);
-                })} disabled={!email || password.length < 6 || busy !== ''}>
-                  حساب جديد
-                </button>
-              </div>
-              <p className="hint mt-3">لو Supabase بيطلب تأكيد الإيميل، أكّده من الرسالة وبعدها ادخل.</p>
-            </div>
-          )
-        ) : null}
-
-        {error ? <div className="callout mt-3" data-tone="warn"><span>⚠️</span><span>{error}</span></div> : null}
+        ) : (
+          <AuthForm state={state} onToast={onToast} />
+        )}
       </div>
     </section>
   );
@@ -569,6 +574,8 @@ function SyncPanel({ state, onToast }: { state: AppState; onToast: (m: string) =
 function SettingsScreen({ state, onToast, onReset }: { state: AppState; onToast: (m: string) => void; onReset: () => void }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [nameDraft, setNameDraft] = useState(state.settings.name);
+  const [taps, setTaps] = useState(0);
+  const [diag, setDiag] = useState(false);
 
   const doExport = () => {
     const blob = new Blob([exportData()], { type: 'application/json' });
@@ -595,56 +602,45 @@ function SettingsScreen({ state, onToast, onReset }: { state: AppState; onToast:
     <>
       <div className="hello">
         <h1>الإعدادات</h1>
-        <p>كل حاجة محفوظة على جهازك، ومفيش أي بيانات بتطلع منه غير لو فعّلت المزامنة.</p>
+        <p>حسابك، شكل التطبيق، ونسخة من بياناتك.</p>
       </div>
+
+      <AccountSection state={state} onToast={onToast} />
 
       <section className="section">
         <div className="panel">
-          <div className="panel-head"><h2 className="panel-title">الشكل</h2></div>
+          <div className="panel-head"><h2 className="panel-title">بياناتك</h2></div>
           <label className="field">
-            <span className="field-label">اسمك (يظهر في الترحيب)</span>
+            <span className="field-label">اسمك</span>
             <input
               className="input"
               value={nameDraft}
               onChange={(e) => setNameDraft(e.target.value)}
               onBlur={() => void updateSettings({ name: nameDraft.trim() })}
-              placeholder="زيد"
+              placeholder="اسمك"
             />
           </label>
-          <div className="field">
+          <div className="field" style={{ marginBottom: 0 }}>
             <span className="field-label">الثيم</span>
             <div className="seg">
               <button type="button" aria-pressed={state.settings.theme === 'dark'} onClick={() => void updateSettings({ theme: 'dark' })}>ليلي</button>
               <button type="button" aria-pressed={state.settings.theme === 'light'} onClick={() => void updateSettings({ theme: 'light' })}>نهاري</button>
             </div>
           </div>
-          <div className="field" style={{ marginBottom: 0 }}>
-            <span className="field-label">اليوم المنتظم = كام في المية من عادات اليوم</span>
-            <div className="seg">
-              {[0.5, 0.7, 1].map((t) => (
-                <button key={t} type="button" className="num" aria-pressed={state.settings.threshold === t} onClick={() => void updateSettings({ threshold: t })}>
-                  {Math.round(t * 100)}%
-                </button>
-              ))}
-            </div>
-          </div>
         </div>
       </section>
 
-      <SyncPanel state={state} onToast={onToast} />
-
       <section className="section">
         <div className="panel">
-          <div className="panel-head"><h2 className="panel-title">البيانات</h2><span className="panel-note">{state.entries.length} تسجيل</span></div>
+          <div className="panel-head"><h2 className="panel-title">نسخة احتياطية</h2><span className="panel-note">{state.entries.length} تسجيل</span></div>
           <div className="stack-2">
-            <button className="btn btn-ghost btn-block" onClick={doExport}>نزّل نسخة احتياطية (JSON)</button>
-            <button className="btn btn-ghost btn-block" onClick={() => fileRef.current?.click()}>ارجع من نسخة احتياطية</button>
+            <button className="btn btn-ghost btn-block" onClick={doExport}>نزّل نسخة (JSON)</button>
+            <button className="btn btn-ghost btn-block" onClick={() => fileRef.current?.click()}>ارجع من نسخة</button>
             <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => {
               const f = e.target.files?.[0];
               if (f) void doImport(f);
               e.target.value = '';
             }} />
-            <button className="btn btn-danger btn-block" onClick={onReset}>امسح كل حاجة وابدأ من الأول</button>
           </div>
         </div>
       </section>
@@ -653,17 +649,83 @@ function SettingsScreen({ state, onToast, onReset }: { state: AppState; onToast:
         <div className="panel">
           <div className="panel-head"><h2 className="panel-title">تثبيت التطبيق</h2></div>
           <p className="hint">
-            أندرويد (Chrome): من قائمة المتصفح ⋮ اختار «تثبيت التطبيق» أو «إضافة للشاشة الرئيسية».
+            أندرويد (Chrome): من قائمة المتصفح ⋮ اختار «تثبيت التطبيق».
             <br />
-            آيفون (Safari): زرار المشاركة □↑ ثم «إضافة إلى الشاشة الرئيسية».
+            آيفون (Safari): زرار المشاركة ثم «إضافة إلى الشاشة الرئيسية».
             <br />
-            لابتوب: فيه أيقونة تثبيت في عنوان المتصفح.
+            لابتوب: أيقونة التثبيت في عنوان المتصفح.
           </p>
         </div>
       </section>
 
-      <p className="hint mt-4">مُداومة · نسخة ١.٠ · البيانات على جهازك في IndexedDB، ومش بتطلع لأي حد.</p>
+      <section className="section">
+        <div className="panel">
+          <div className="panel-head"><h2 className="panel-title">عن التطبيق</h2></div>
+          <button
+            type="button"
+            className="row-between"
+            style={{ width: '100%', background: 'none', border: 0, color: 'inherit', font: 'inherit', textAlign: 'start' }}
+            onClick={() => {
+              const n = taps + 1;
+              setTaps(n);
+              if (n >= 7) {
+                setDiag(true);
+                setTaps(0);
+              }
+            }}
+          >
+            <span className="hint">مُداومة · نسخة ١.٠</span>
+            <span className="hint">{diag ? 'إخفاء' : ''}</span>
+          </button>
+          <p className="hint mt-3">بياناتك محفوظة على جهازك، وبتتزامن مع حسابك لما تسجل دخول.</p>
+          {diag ? (
+            <div className="mono mt-3" dir="ltr" style={{ textAlign: 'left' }}>
+              {`backend: ${BACKEND.host}\naccount: ${sync.signedInEmail() ?? 'signed out'}\nlast sync: ${state.settings.lastSyncAt ?? 'never'}\nhabits: ${state.habits.length}  entries: ${state.entries.length}\nquran: page ${state.settings.quran?.page ?? '-'} · read ${state.settings.quran?.readPages ?? 0}/604`}
+            </div>
+          ) : null}
+        </div>
+      </section>
+
+      <section className="section">
+        <div className="panel">
+          <div className="panel-head"><h2 className="panel-title">منطقة الخطر</h2></div>
+          <button className="btn btn-danger btn-block" onClick={onReset}>امسح كل حاجة وابدأ من الأول</button>
+        </div>
+      </section>
     </>
+  );
+}
+
+function WelcomeScreen({ state, onToast }: { state: AppState; onToast: (m: string) => void }) {
+  return (
+    <div className="app welcome">
+      <div className="welcome-top">
+        <span className="brand-mark welcome-mark">م</span>
+        <h1 className="welcome-title">مُداومة</h1>
+        <p className="welcome-sub">صلواتك، أذكارك، وردك، وعاداتك — في مكان واحد.</p>
+      </div>
+
+      <div className="welcome-points">
+        <div className="welcome-point"><Glyph name="target" size={18} color="var(--brand-ink)" /><span>عادات يومية ثابتة وسلسلة أيام بتشوف تقدمك</span></div>
+        <div className="welcome-point"><Glyph name="book" size={18} color="var(--brand-ink)" /><span>مصحف بالصفحات، بيحفظ وقفتك ووردك</span></div>
+        <div className="welcome-point"><Glyph name="mosque" size={18} color="var(--brand-ink)" /><span>مواقيت الصلاة على موقعك</span></div>
+      </div>
+
+      <div className="panel mt-4">
+        <h2 className="panel-title" style={{ marginBottom: 12 }}>اعمل حسابك عشان بياناتك تفضل معاك</h2>
+        <AuthForm state={state} onToast={onToast} />
+      </div>
+
+      <button
+        className="btn btn-ghost btn-block mt-4"
+        onClick={() => void updateSettings({ welcomed: true })}
+      >
+        كمّل من غير حساب
+      </button>
+      <p className="hint mt-3" style={{ textAlign: 'center' }}>
+        من غير حساب، بياناتك بتفضل على الجهاز ده بس.
+      </p>
+    </div>
   );
 }
 
@@ -740,6 +802,10 @@ export default function App() {
         }}
       />
     );
+  }
+
+  if (!state.settings.welcomed && !sync.signedInEmail() && sync.isConfigured()) {
+    return <WelcomeScreen state={state} onToast={showToast} />;
   }
 
   const routeMatch = /^#\/adhkar\/(morning|evening)(?:\?habit=([^&]+))?$/.exec(route);
