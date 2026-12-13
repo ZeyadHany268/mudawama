@@ -38,7 +38,7 @@ async function notify(label: string, time: string) {
 }
 
 export function PrayerCard({ state, onToast }: { state: AppState; onToast: (m: string) => void }) {
-  const { lat, lon, city, method, notify: notifyMap } = state.settings.prayer;
+  const { lat, lon, city, method, notify: notifyMap, adhanSound = true, headsUp = 0 } = state.settings.prayer;
   const [data, setData] = useState<DayTimes | null>(null);
   const [error, setError] = useState('');
   const [open, setOpen] = useState(false);
@@ -189,9 +189,44 @@ export function PrayerCard({ state, onToast }: { state: AppState; onToast: (m: s
             </div>
           </div>
 
+          <div className="field">
+            <span className="field-label">صوت الأذان</span>
+            <div className="seg">
+              <button
+                type="button"
+                aria-pressed={adhanSound}
+                onClick={async () => {
+                  if (!adhanSound) await askPermission();
+                  await updateSettings({ prayer: { adhanSound: !adhanSound } });
+                }}
+              >
+                {adhanSound ? 'الأذان شغال' : 'الأذان مقفول'}
+              </button>
+              <button type="button" aria-pressed={!adhanSound} onClick={() => void updateSettings({ prayer: { adhanSound: false } })}>
+                إشعار بس
+              </button>
+            </div>
+          </div>
+
+          <div className="field" style={{ marginBottom: 8 }}>
+            <span className="field-label">تنبيه قبل الأذان</span>
+            <div className="seg">
+              {[0, 5, 10].map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  aria-pressed={(headsUp ?? 0) === m}
+                  onClick={() => void updateSettings({ prayer: { headsUp: m } })}
+                >
+                  {m === 0 ? 'من غير تنبيه' : `${m} دقايق`}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <p className="hint">
-            التنبيه بيشتغل والتطبيق مفتوح (أو مثبّت وشغال في الخلفية على أندرويد). إشعار والتطبيق مقفول تمامًا محتاج Web Push من سيرفر —
-            مش مفعّل لحد دلوقتي، والتفاصيل في الإعدادات.
+            على أندرويد الأذان بيشتغل من إشعار صوتي، وبيحترم وضع الصامت زي أي إشعار تاني. على الويب المتصفح مش بيسمح بصوت
+            والتطبيق مقفول، فبيوصلك تنبيه والتطبيق مفتوح بس.
           </p>
         </div>
       ) : null}

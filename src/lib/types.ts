@@ -45,6 +45,10 @@ export interface PrayerPrefs {
   city: string;
   method: number;
   notify: Record<string, boolean>;
+  /** أذان صوتي مع الإشعار */
+  adhanSound?: boolean;
+  /** تنبيه قبل الأذان بالدقايق: 0 / 5 / 10 */
+  headsUp?: number;
 }
 
 export interface Settings {

@@ -20,7 +20,7 @@ export const DEFAULT_SETTINGS: Settings = {
   sync: { url: '', anonKey: '', email: '' },
   lastSyncAt: null,
   quran: null,
-  prayer: { lat: 30.0444, lon: 31.2357, city: 'القاهرة', method: 5, notify: {} },
+  prayer: { lat: 30.0444, lon: 31.2357, city: 'القاهرة', method: 5, notify: {}, adhanSound: true, headsUp: 0 },
   welcomed: false,
   quranFont: 26
 };

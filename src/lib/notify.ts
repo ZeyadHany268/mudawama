@@ -25,6 +25,34 @@ function shift(date: Date, minutes: number): Date {
 
 export type ReminderResult = 'native' | 'web' | 'denied' | 'error';
 
+const CHANNEL = 'adhan';
+const HEADS_UP_CHANNEL = 'adhan-soon';
+
+/** قناة إشعارات بصوت الأذان. على أندرويد ٨+ الصوت بيرتبط بالقناة، وده اللي بيخلي الأذان يشتغل والتطبيق مقفول. */
+async function ensureChannels(withSound: boolean): Promise<void> {
+  try {
+    await LocalNotifications.createChannel({
+      id: CHANNEL,
+      name: 'الأذان',
+      description: 'أذان الصلوات الخمس',
+      sound: withSound ? 'adhan.mp3' : undefined,
+      importance: withSound ? 5 : 3,
+      visibility: 1,
+      vibration: true
+    });
+    await LocalNotifications.createChannel({
+      id: HEADS_UP_CHANNEL,
+      name: 'تنبيه قبل الأذان',
+      description: 'تنبيه قبل الأذان بخمس أو عشر دقايق',
+      importance: 3,
+      visibility: 1,
+      vibration: true
+    });
+  } catch {
+    /* القنوات موجودة بالفعل */
+  }
+}
+
 export async function syncNativeReminders(prefs: PrayerPrefs): Promise<ReminderResult> {
   if (!isNative()) return 'web';
   try {
@@ -34,11 +62,19 @@ export async function syncNativeReminders(prefs: PrayerPrefs): Promise<ReminderR
       if (asked.display !== 'granted') return 'denied';
     }
     await LocalNotifications.cancel({ notifications: Object.values(IDS).map((id) => ({ id })) });
+    await ensureChannels(prefs.adhanSound !== false);
 
     const wanted = Object.keys(prefs.notify ?? {}).filter((k) => prefs.notify[k]);
     if (wanted.length === 0) return 'native';
 
-    const notifications: { id: number; title: string; body: string; schedule: { at: Date }; smallIcon?: string }[] = [];
+    const notifications: {
+      id: number;
+      title: string;
+      body: string;
+      schedule: { at: Date };
+      channelId?: string;
+      smallIcon?: string;
+    }[] = [];
     for (let day = 0; day < 2; day++) {
       const d = new Date();
       d.setDate(d.getDate() + day);
@@ -59,8 +95,22 @@ export async function syncNativeReminders(prefs: PrayerPrefs): Promise<ReminderR
           title: 'مُداومة',
           body: `حان الآن وقت صلاة ${p.label} (${times.times[p.key]})`,
           schedule: { at: when },
+          channelId: CHANNEL,
           smallIcon: 'ic_stat_icon_config_sample'
         });
+        const headsUp = prefs.headsUp ?? 0;
+        if (headsUp > 0) {
+          const soon = new Date(when.getTime() - headsUp * 60000);
+          if (soon.getTime() > Date.now()) {
+            notifications.push({
+              id: IDS[p.key] + day * 100 + 50,
+              title: 'مُداومة',
+              body: `فاضل ${headsUp} دقايق على ${p.label}`,
+              schedule: { at: soon },
+              channelId: HEADS_UP_CHANNEL
+            });
+          }
+        }
       }
       const fajr = at(times.times.Fajr, day);
       const asr = at(times.times.Asr, day);
