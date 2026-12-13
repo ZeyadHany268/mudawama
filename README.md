@@ -31,7 +31,11 @@ React 19 + TypeScript + Vite، بدون مكتبات UI أو رسم خارجية
 
 https://github.com/ZeyadHany268/mudawama/releases/tag/android-latest
 
-مفتاح التوقيع في `android/app/mudawama-release.jks` مع `android/keystore.properties` — عشان التحديثات تتثبت فوق بعضها من غير مسح. المشروع عام، فأي حد يشوف الريبو يشوف المفتاح؛ لو ده مش مقبول، غيّر المفتاح وامسح الاثنين من الريبو.
+مفتاح التوقيع مش في الريبو. بيتحط في أسرار الريبو (Actions secrets) وبس، والـworkflow بيفكّه وقت البناء:
+
+`KEYSTORE_BASE64` · `KEYSTORE_PASSWORD` · `KEY_ALIAS` · `KEY_PASSWORD`
+
+لو الأسرار دي مش موجودة، الـworkflow بيتخطى بناء الـAPK ويكمّل عادي — الصفحات على GitHub Pages مش متأثرة.
 
 البناء محليًا:
 

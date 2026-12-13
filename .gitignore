@@ -2,3 +2,9 @@ node_modules
 dist
 shot.mjs
 *.log
+
+# signing material: supplied at build time from Actions secrets, never committed
+android/keystore.properties
+android/app/release.jks
+*.jks
+*.keystore
