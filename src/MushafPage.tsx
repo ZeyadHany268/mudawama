@@ -103,9 +103,11 @@ export function MushafPage({
   // لما خط المصحف يخلص تحميل، لازم نعيد القياس لأن مقاسات الخط الاحتياطي مختلفة.
   useEffect(() => {
     let alive = true;
-    void document.fonts?.ready.then(() => {
-      if (alive) setFontTick((t) => t + 1);
-    });
+    void document.fonts
+      ?.load('40px "Amiri Quran"', 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ')
+      .then(() => {
+        if (alive) setFontTick((t) => t + 1);
+      });
     return () => {
       alive = false;
     };

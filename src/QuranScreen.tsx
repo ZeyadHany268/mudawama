@@ -31,7 +31,7 @@ export function QuranScreen({ state, onToast, jumpTo, onJumpDone }: { state: App
   const [query, setQuery] = useState('');
   const progress = state.settings.quran;
   // صفحة المصحف متقفولة دلوقتي لحد ما تظبيط السطور يخلص؛ القراءة العادية هي الافتراضي.
-  const view: string = 'plain';
+  const view: string = new URLSearchParams(location.search).get('mushaf') === '1' ? 'mushaf' : 'plain';
 
   // آخر صفحة كان واقف عليها — بتفتح لوحدها أول ما يدخل القرآن
   useEffect(() => {
