@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import {
   archiveHabit, bumpEntry, createHabit, deleteHabit, entryValue, exportData, importData,
-  initStore, moveHabit, resetEverything, setEntryValue, toggleEntry, toggleSkipDay, updateHabit, updateSettings,
+  initStore, moveHabit, resetEverything, setEntryValue, toggleEntry, updateHabit, updateSettings,
   useStore, type AppState
 } from './lib/store';
 import {
-  activeHabits, dayStat, habitStreak, habitSummary, isSkipDay, overallStreak, rangeStats,
+  activeHabits, dayStat, habitStreak, habitSummary, overallStreak, rangeStats,
   weekdayAverages, weeklyTrend, weakestHabit
 } from './lib/stats';
 import { arabicDate, greeting, hijriDate, todayKey, WEEK_LABEL, WEEK_SHORT } from './lib/dates';
@@ -129,16 +129,14 @@ function HabitRow({ habit, at, state, onToggle, onBump, onOpen, onQuickOpen }: {
   );
 }
 
-function TodayScreen({ state, onToggle, onBump, onOpen, onAdd, onAccount, onQuickOpen, onSkipDay }: {
+function TodayScreen({ state, onToggle, onBump, onOpen, onAdd, onAccount, onQuickOpen }: {
   state: AppState;
   onToggle: (h: Habit) => void; onBump: (h: Habit, d: number) => void; onOpen: (h: Habit) => void; onAdd: () => void; onAccount: () => void;
   onQuickOpen: (h: Habit) => void;
-  onSkipDay: () => void;
 }) {
   const today = todayKey();
   const stat = dayStat(state.habits, state.index, today);
   const streak = overallStreak(state.habits, state.index, state.settings.threshold);
-  const skipped = isSkipDay(state.index, today);
   const habits = activeHabits(state.habits);
   const [times, setTimes] = useState<DayTimes | null>(null);
   useEffect(() => {
@@ -176,27 +174,14 @@ function TodayScreen({ state, onToggle, onBump, onOpen, onAdd, onAccount, onQuic
         <Ring pct={stat.pct} done={stat.done} total={stat.total} />
         <div className="hero-copy">
           <div className="hero-title">
-            {skipped ? 'يوم استثناء' : allDone ? 'اليوم كامل ✓' : `فاضل ${stat.total - stat.done} من ${stat.total}`}
+            {allDone ? 'اليوم كامل ✓' : `فاضل ${stat.total - stat.done} من ${stat.total}`}
           </div>
           <div className="hero-sub">
-            {skipped
-              ? 'النهاردة مش محسوب على السلسلة. سجّل اللي تقدر عليه براحتك.'
-              : allDone
-                ? 'خلّصت كل حاجة النهاردة.'
-                : 'كمّل اللي فاضل، والباقي بيبان في الداشبورد.'}
+            {allDone ? 'خلّصت كل حاجة النهاردة.' : 'كمّل اللي فاضل، والباقي بيبان في الداشبورد.'}
           </div>
           <div className="hero-chips">
             <span className="chip chip-brand"><Glyph name="flame" size={13} /> سلسلة {streak.current} يوم</span>
             <span className="chip chip-gold"><Glyph name="trophy" size={13} /> أطول سلسلة {streak.best}</span>
-            <button
-              type="button"
-              className="chip"
-              aria-pressed={skipped}
-              style={skipped ? { borderColor: 'var(--brand)', color: 'var(--brand-ink)' } : undefined}
-              onClick={onSkipDay}
-            >
-              {skipped ? 'يوم استثناء ✓' : 'يوم استثناء'}
-            </button>
           </div>
         </div>
       </div>
@@ -207,7 +192,7 @@ function TodayScreen({ state, onToggle, onBump, onOpen, onAdd, onAccount, onQuic
       <section className="section">
         <div className="section-head">
           <h2 className="section-title">يومك بالترتيب</h2>
-          <span className="section-count num">{skipped ? 'استثناء' : `${stat.done} من ${stat.total}`}</span>
+          <span className="section-count num">{`${stat.done} من ${stat.total}`}</span>
         </div>
         <div className="habit-list two">
           {day.map(({ habit, at }) => (
@@ -867,15 +852,6 @@ export default function App() {
 
   const showToast = (msg: string, undo?: () => void) => setToast({ msg, undo });
 
-  const handleSkipDay = async () => {
-    const today = todayKey();
-    const nowOn = await toggleSkipDay(today);
-    showToast(
-      nowOn ? 'اليوم ده بقى استثناء — مش هيحسب على السلسلة' : 'شيلنا الاستثناء، النهاردة رجع يوم عادي',
-      () => void toggleSkipDay(today)
-    );
-  };
-
   const onToggle = (habit: Habit) => {
     const date = todayKey();
     const prev = entryValue(habit.id, date);
@@ -964,7 +940,6 @@ export default function App() {
       {tab === 'today' ? (
         <TodayScreen
           state={state}
-          onSkipDay={() => void handleSkipDay()}
           onToggle={onToggle}
           onBump={onBump}
           onOpen={setDetail}

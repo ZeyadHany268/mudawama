@@ -219,20 +219,6 @@ export async function setEntryValue(habitId: string, date: string, value: number
   });
 }
 
-/** يوم استثناء: بيوقف عدّ السلسلة لليوم ده من غير ما يلغي تسجيلاتك. */
-export async function toggleSkipDay(date: string): Promise<boolean> {
-  const on = (state.index.get(`__skip__|${date}`) ?? 0) > 0;
-  await persistEntry({
-    id: `__skip__|${date}`,
-    habitId: '__skip__',
-    date,
-    value: on ? 0 : 1,
-    deleted: false,
-    updatedAt: new Date().toISOString()
-  });
-  return !on;
-}
-
 export async function toggleEntry(habit: Habit, date: string): Promise<void> {
   const current = entryValue(habit.id, date);
   const target = Math.max(1, habit.target);

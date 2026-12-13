@@ -3,13 +3,6 @@ import { addDays, dayKey, parseDayKey, todayKey, WEEK_LABEL, weekIndex } from '.
 
 export type EntryIndex = Map<string, number>;
 
-/** يوم استثناء: مش عادة، مجرد علامة إن اليوم ده مش محسوب على السلسلة ولا على المتوسط. */
-export const SKIP_HABIT = '__skip__';
-
-export function isSkipDay(index: EntryIndex, date: string): boolean {
-  return (index.get(`${SKIP_HABIT}|${date}`) ?? 0) > 0;
-}
-
 export function entryIndex(entries: Entry[]): EntryIndex {
   const map: EntryIndex = new Map();
   for (const e of entries) {
@@ -43,7 +36,6 @@ export interface DayStat {
 }
 
 export function dayStat(habits: Habit[], index: EntryIndex, date: string): DayStat {
-  if (isSkipDay(index, date)) return { date, done: 0, total: 0, pct: 0 };
   const list = habitsOn(habits, date);
   let done = 0;
   for (const h of list) if (isDone(index, h, date)) done++;
@@ -99,17 +91,10 @@ export function overallStreak(habits: Habit[], index: EntryIndex, threshold: num
     const s = dayStat(habits, index, date);
     return s.total > 0 && s.pct >= threshold;
   };
-  const skip = (date: string) => isSkipDay(index, date);
-
   let current = 0;
-  let cursor = meets(today) || skip(today) ? today : dayKey(addDays(new Date(), -1));
+  let cursor = meets(today) ? today : dayKey(addDays(new Date(), -1));
   let guard = 730;
   while (guard-- > 0) {
-    // يوم الاستثناء بيحفظ السلسلة من غير ما يزوّدها
-    if (skip(cursor)) {
-      cursor = dayKey(addDays(parseDayKey(cursor), -1));
-      continue;
-    }
     if (!meets(cursor)) break;
     current++;
     cursor = dayKey(addDays(parseDayKey(cursor), -1));
@@ -119,10 +104,6 @@ export function overallStreak(habits: Habit[], index: EntryIndex, threshold: num
   let run = 0;
   let d = dayKey(addDays(new Date(), -730));
   for (let i = 0; i < 731; i++) {
-    if (skip(d)) {
-      d = dayKey(addDays(parseDayKey(d), 1));
-      continue;
-    }
     if (meets(d)) {
       run++;
       if (run > best) best = run;
