@@ -354,7 +354,6 @@ export async function syncNow(): Promise<SyncResult> {
   syncing = true;
   try {
     const session = await ensureSession();
-    const state = getState();
 
     const [remoteHabits, remoteEntries, remoteQuran] = await Promise.all([
       fetchAll<HabitRow>('habits', session),
