@@ -380,8 +380,10 @@ export async function syncNow(): Promise<SyncResult> {
       }
     }
 
-    const localHabits = new Map(state.habits.map((h) => [h.id, h]));
-    const localEntries = new Map(state.entries.map((e) => [e.id, e]));
+    // بنقرا من القاعدة مش من الحالة: الـtombstone اللي اتكتب محلياً لازم يمنع
+    // الصف القديم إنه يرجع من السيرفر تاني في نفس المزامنة.
+    const localHabits = new Map((await db.getAll<Habit>(db.STORE_HABITS)).map((h) => [h.id, h]));
+    const localEntries = new Map((await db.getAll<Entry>(db.STORE_ENTRIES)).map((e) => [e.id, e]));
     let pulled = 0;
 
     for (const row of remoteHabits) {
