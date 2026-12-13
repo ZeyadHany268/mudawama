@@ -1994,3 +1994,123 @@ textarea.input {
     align-self: start;
   }
 }
+
+/* ---------- mushaf page (real 15-line layout) ---------- */
+.mf-wrap {
+  overflow-x: auto;
+  padding: 4px 2px 8px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.mf-frame {
+  width: 24em;
+  margin-inline: auto;
+  padding: 0.5em;
+  border-radius: 16px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 92%, transparent), var(--bg));
+  border: 1px solid color-mix(in srgb, var(--brand) 26%, transparent);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, var(--shadow);
+}
+
+.mf-inner {
+  border: 1px solid color-mix(in srgb, var(--gold) 30%, transparent);
+  border-radius: 12px;
+  padding: 0.55em 0.6em 0.35em;
+  background:
+    radial-gradient(120% 60% at 50% 0%, color-mix(in srgb, var(--brand) 7%, transparent), transparent 70%);
+}
+
+.mf-body {
+  display: grid;
+  grid-template-rows: repeat(15, minmax(1.55em, 1fr));
+  direction: rtl;
+  font-family: 'Amiri Quran', 'Amiri', serif;
+  color: var(--ink);
+  line-height: 1.5;
+}
+
+.mf-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.16em;
+  white-space: nowrap;
+  font-size: 0.98em;
+  padding-inline: 0.1em;
+}
+
+.mf-line--head,
+.mf-line--basmala {
+  justify-content: center;
+}
+
+.mf-surah {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  width: 100%;
+  height: 82%;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--gold) 42%, transparent);
+  background: color-mix(in srgb, var(--brand) 10%, transparent);
+  color: var(--brand-ink);
+  font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  font-size: 0.62em;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.mf-orn {
+  color: color-mix(in srgb, var(--gold) 78%, transparent);
+  font-size: 0.9em;
+}
+
+.mf-basmala {
+  color: var(--ink-2);
+  font-size: 0.86em;
+}
+
+.mf-ayah {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: 1.5em;
+  height: 1.5em;
+  padding: 0 0.1em;
+  border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--gold) 8%, transparent);
+  color: color-mix(in srgb, var(--gold) 92%, white);
+  font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  font-size: 0.52em;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.mf-ayah:active {
+  transform: scale(0.94);
+}
+
+.mf-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 0.35em;
+  padding-top: 0.25em;
+  border-top: 1px solid color-mix(in srgb, var(--gold) 16%, transparent);
+  font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  font-size: 0.5em;
+  color: var(--muted);
+}
+
+.mf-page-no {
+  font-weight: 600;
+  color: var(--brand-ink);
+}
+
+.mf-view-toggle {
+  display: flex;
+  gap: var(--s-1);
+}

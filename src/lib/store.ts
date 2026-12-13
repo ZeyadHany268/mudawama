@@ -23,6 +23,8 @@ export const DEFAULT_SETTINGS: Settings = {
   prayer: { lat: 30.0444, lon: 31.2357, city: 'القاهرة', method: 5, notify: {}, adhanSound: true, headsUp: 0 },
   welcomed: false,
   quranFont: 26,
+  quranView: 'mushaf',
+  quranPage: 1,
   khatma: null
 };
 

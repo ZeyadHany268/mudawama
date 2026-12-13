@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { mushafPage, normalizeArabic, surah, surahList, TOTAL_PAGES, toArabicDigits, type MushafPage, type PageAyah, type SurahMeta } from './lib/quran';
 import { MushafPageView } from './MushafPageView';
+import { MUSHAF_PAGES, MushafPage as MushafSheet, pageOfAyah } from './MushafPage';
 import { updateSettings } from './lib/store';
 import { arabicDate, todayKey } from './lib/dates';
 import { saveQuran, type AppState } from './lib/store';
@@ -13,6 +14,7 @@ export function QuranScreen({ state, onToast, jumpTo, onJumpDone }: { state: App
   const [page, setPage] = useState<MushafPage | null>(null);
   const [pageError, setPageError] = useState('');
   const [vw, setVw] = useState(() => (typeof window === 'undefined' ? 390 : window.innerWidth));
+  const [jump, setJump] = useState('');
 
   useEffect(() => {
     const onResize = () => setVw(window.innerWidth);
@@ -22,9 +24,21 @@ export function QuranScreen({ state, onToast, jumpTo, onJumpDone }: { state: App
 
   // أقصى حجم بيسمح بيه عرض الصفحة: ٤٠ على التابلت واللابتوب، وأقل على الموبايل
   const maxFont = Math.max(20, Math.min(40, Math.floor((Math.min(vw, 900) - 96) / 10)));
+  const touchX = useRef<number | null>(null);
+  // الصفحة بتتكبر كلها مع بعض: العرض ٢٤em، فالخط بيتحسب من عرض الشاشة × تكبير المستخدم
+  const zoom = (state.settings.quranFont ?? 26) / 26;
+  const fit = Math.max(9, Math.min(30, (Math.min(vw, 980) - 76) / 24));
+  const mushafFont = Math.round(fit * zoom * 10) / 10;
   const [loading, setLoading] = useState(false);
   const [query, setQuery] = useState('');
   const progress = state.settings.quran;
+  const view = state.settings.quranView ?? 'mushaf';
+
+  // آخر صفحة كان واقف عليها — بتفتح لوحدها أول ما يدخل القرآن
+  useEffect(() => {
+    if (pageNo === null && state.settings.quranPage) setPageNo(state.settings.quranPage);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -37,10 +51,15 @@ export function QuranScreen({ state, onToast, jumpTo, onJumpDone }: { state: App
   }, []);
 
   const openPage = async (n: number) => {
-    const target = Math.min(TOTAL_PAGES, Math.max(1, n));
+    const target = Math.min(MUSHAF_PAGES, Math.max(1, n));
     setPageNo(target);
     setPage(null);
     setPageError('');
+    if (view === 'mushaf') {
+      setLoading(false);
+      void updateSettings({ quranPage: target });
+      return;
+    }
     setLoading(true);
     try {
       const p = await mushafPage(target);
@@ -120,6 +139,38 @@ export function QuranScreen({ state, onToast, jumpTo, onJumpDone }: { state: App
         {pageError ? <div className="callout" data-tone="warn"><span>{pageError}</span></div> : null}
         {loading ? <p className="hint">بجيب الصفحة…</p> : null}
 
+        <div className="reader-controls" style={{ gap: 'var(--s-2)' }}>
+          <input
+            className="input"
+            style={{ maxWidth: 150 }}
+            placeholder="سورة:آية"
+            inputMode="numeric"
+            value={jump}
+            onChange={(e) => setJump(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter') return;
+              const m = jump.match(/^\s*(\d{1,3})\s*[:\s]\s*(\d{1,3})\s*$/);
+              if (!m) return onToast('اكتبها كده: 18:10');
+              const target = pageOfAyah(Number(m[1]), Number(m[2]));
+              if (!target) return onToast('مش لاقي الآية دي');
+              void openPage(target);
+            }}
+          />
+          <button
+            className="btn btn-ghost btn-sm"
+            type="button"
+            onClick={() => {
+              const m = jump.match(/^\s*(\d{1,3})\s*[:\s]\s*(\d{1,3})\s*$/);
+              if (!m) return onToast('اكتبها كده: 18:10');
+              const target = pageOfAyah(Number(m[1]), Number(m[2]));
+              if (!target) return onToast('مش لاقي الآية دي');
+              void openPage(target);
+            }}
+          >
+            روح
+          </button>
+        </div>
+
         <div className="reader-controls">
           <span className="hint">حجم الخط</span>
           <button
@@ -143,7 +194,46 @@ export function QuranScreen({ state, onToast, jumpTo, onJumpDone }: { state: App
           </button>
         </div>
 
-        {page ? (
+        <div className="mf-view-toggle" style={{ marginBottom: 'var(--s-3)' }}>
+          <button
+            type="button"
+            className={view === 'mushaf' ? 'chip chip-brand' : 'chip'}
+            onClick={() => void updateSettings({ quranView: 'mushaf' })}
+          >
+            صفحة المصحف
+          </button>
+          <button
+            type="button"
+            className={view === 'plain' ? 'chip chip-brand' : 'chip'}
+            onClick={() => void updateSettings({ quranView: 'plain' })}
+          >
+            قراءة بخط كبير
+          </button>
+        </div>
+
+        {view === 'mushaf' && pageNo !== null ? (
+          <div
+            className="mf-wrap"
+            onTouchStart={(e) => {
+              touchX.current = e.touches[0]?.clientX ?? null;
+            }}
+            onTouchEnd={(e) => {
+              const start = touchX.current;
+              const end = e.changedTouches[0]?.clientX ?? null;
+              touchX.current = null;
+              if (start === null || end === null) return;
+              const dx = end - start;
+              if (Math.abs(dx) < 55) return;
+              void openPage(dx < 0 ? pageNo + 1 : pageNo - 1);
+            }}
+          >
+            <div style={{ fontSize: `${mushafFont}px` }}>
+              <MushafSheet pageNo={pageNo} onAyah={() => onToast('وقفتك اتحفظت')} />
+            </div>
+          </div>
+        ) : null}
+
+        {view === 'plain' && page ? (
           <div
             className={(state.settings.quranFont ?? 26) > 28 ? 'mushaf-wrap mushaf-wrap--rag' : 'mushaf-wrap'}
             style={{ fontSize: `${state.settings.quranFont ?? 26}px` }}

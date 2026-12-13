@@ -64,6 +64,8 @@ export interface Settings {
   quranFont: number;
   /** خطة الختمة: عدد الأيام وتاريخ البداية */
   khatma?: { days: number; start: string } | null;
+  quranView?: 'mushaf' | 'plain';
+  quranPage?: number;
 }
 
 export const KINDS: { id: HabitKind; label: string }[] = [
