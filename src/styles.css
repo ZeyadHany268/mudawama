@@ -1899,4 +1899,5 @@ textarea.input {
   margin-bottom: var(--s-3);
 }
 
-.mushaf { font-size: inherit; }
+.mushaf { font-size: inherit; line-height: 2.45; }
+.mushaf-ayah { padding-block: 1px; }
