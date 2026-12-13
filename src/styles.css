@@ -2039,6 +2039,12 @@ textarea.input {
   padding-inline: 0.1em;
 }
 
+.mf-line > span,
+.mf-line > button {
+  display: inline-flex;
+  align-items: center;
+}
+
 .mf-line--head,
 .mf-line--basmala {
   justify-content: center;
