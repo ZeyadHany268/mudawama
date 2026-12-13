@@ -11,6 +11,16 @@ export function QuranScreen({ state, onToast, jumpTo, onJumpDone }: { state: App
   const [pageNo, setPageNo] = useState<number | null>(null);
   const [page, setPage] = useState<MushafPage | null>(null);
   const [pageError, setPageError] = useState('');
+  const [vw, setVw] = useState(() => (typeof window === 'undefined' ? 390 : window.innerWidth));
+
+  useEffect(() => {
+    const onResize = () => setVw(window.innerWidth);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  // أقصى حجم بيسمح بيه عرض الصفحة: ٤٠ على التابلت واللابتوب، وأقل على الموبايل
+  const maxFont = Math.max(20, Math.min(40, Math.floor((Math.min(vw, 900) - 96) / 10)));
   const [loading, setLoading] = useState(false);
   const [query, setQuery] = useState('');
   const progress = state.settings.quran;
@@ -80,7 +90,9 @@ export function QuranScreen({ state, onToast, jumpTo, onJumpDone }: { state: App
   };
 
   if (pageNo !== null) {
-    const surahNames = page?.surahs.map((s) => s.name).join(' · ') ?? '';
+    const surahList = page?.surahs ?? [];
+    // لو الصفحة فيها سورة واحدة، اسمها مكتوب جوه الصفحة نفسها — مش محتاجينه مرتين
+    const surahNames = surahList.length > 1 ? surahList.map((s) => s.name).join(' · ') : '';
     return (
       <>
         <div className="page-head">
@@ -89,7 +101,7 @@ export function QuranScreen({ state, onToast, jumpTo, onJumpDone }: { state: App
           </button>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div className="page-title">صفحة {toArabicDigits(pageNo)}</div>
-            <div className="page-sub">{surahNames || '…'}</div>
+            {surahNames ? <div className="page-sub">{surahNames}</div> : null}
           </div>
           {progress && progress.page !== pageNo ? (
             <button className="chip chip-brand" onClick={() => void openPage(progress.page)} type="button" style={{ flex: 'none' }}>
@@ -123,8 +135,8 @@ export function QuranScreen({ state, onToast, jumpTo, onJumpDone }: { state: App
             className="icon-btn"
             type="button"
             aria-label="تكبير الخط"
-            disabled={(state.settings.quranFont ?? 26) >= 40}
-            onClick={() => void updateSettings({ quranFont: Math.min(40, (state.settings.quranFont ?? 26) + 2) })}
+            disabled={(state.settings.quranFont ?? 26) >= maxFont}
+            onClick={() => void updateSettings({ quranFont: Math.min(maxFont, (state.settings.quranFont ?? 26) + 2) })}
           >
             <span style={{ fontSize: 16 }}>أ+</span>
           </button>

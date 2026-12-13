@@ -218,6 +218,20 @@ function InsightsScreen({ state }: { state: AppState }) {
   const weekdays = weekdayAverages(state.habits, state.index, 56);
   const trend = weeklyTrend(state.habits, state.index, 8);
   const summaries = habits.map((h) => habitSummary(h, state.index)).sort((a, b) => b.rate30 - a.rate30);
+
+  const week7 = rangeStats(state.habits, state.index, 7);
+  const weekActive = week7.filter((d) => d.total > 0);
+  const weekRate = weekActive.length ? weekActive.reduce((sum, d) => sum + d.pct, 0) / weekActive.length : 0;
+  const weekDoneDays = weekActive.filter((d) => d.pct === 1).length;
+  const weekBestDay = weekActive.length
+    ? weekActive.map((d, i) => ({ i, pct: d.pct })).sort((a, b) => b.pct - a.pct)[0]
+    : null;
+  const weakest = weakestHabit(state.habits, state.index);
+  const weekReview = weekDoneDays >= 5
+    ? 'أسبوع قوي. لو كملت كده، الأسبوع الجاي بيبقى عادة مش مجهود.'
+    : weekRate >= 0.6
+      ? 'أسبوع متوسط. أقرب حاجة تكسر بيها الدايرة: علّم أول عادة بدري بدل آخر اليوم.'
+      : 'أسبوع خفيف. مش محتاج تعمل كل حاجة، اختار عادة واحدة والتزم بيها ٧ أيام وبعدين زوّد.';
   const weak = weakestHabit(state.habits, state.index);
   const ranked = weekdays.filter((d) => d.n > 0).sort((a, b) => b.pct - a.pct);
   const bestDay = ranked[0];
@@ -239,6 +253,42 @@ function InsightsScreen({ state }: { state: AppState }) {
         <div className="kpi"><div className="kpi-value num">{Math.round(rate30 * 100)}%</div><div className="kpi-label">التزام آخر ٣٠ يوم</div></div>
         <div className="kpi"><div className="kpi-value num">{perfect30}<small>يوم</small></div><div className="kpi-label">أيام كاملة في ٣٠ يوم</div></div>
       </div>
+
+      <section className="section">
+        <div className="panel weekly-review">
+          <div className="panel-head">
+            <h2 className="panel-title">مراجعة الأسبوع</h2>
+            <span className="panel-note">آخر ٧ أيام</span>
+          </div>
+          {week7.every((d) => d.total === 0) ? (
+            <p className="hint">لسه مفيش أسبوع تتقيّم. علّم النهاردة وهتلاقي مراجعة هنا الأسبوع الجاي.</p>
+          ) : (
+            <>
+              <div className="review-grid">
+                <div className="review-item">
+                  <b className="num">{weekDoneDays}</b>
+                  <span>أيام كاملة</span>
+                </div>
+                <div className="review-item">
+                  <b className="num">{Math.round(weekRate * 100)}%</b>
+                  <span>متوسط الالتزام</span>
+                </div>
+                <div className="review-item">
+                  <b>{weekBestDay ? WEEK_SHORT[weekBestDay.i] : '—'}</b>
+                  <span>أقوى يوم</span>
+                </div>
+                <div className="review-item">
+                  <b>{weakest ? weakest.habit.name : '—'}</b>
+                  <span>أضعف عادة</span>
+                </div>
+              </div>
+              <p className="hint" style={{ marginTop: 'var(--s-3)' }}>
+                {weekReview}
+              </p>
+            </>
+          )}
+        </div>
+      </section>
 
       <div className="igrid">
       <section className="section">

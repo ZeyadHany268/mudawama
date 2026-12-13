@@ -1503,7 +1503,7 @@ textarea.input {
 .mushaf {
   font-family: 'Amiri Quran', 'IBM Plex Sans Arabic', serif;
   font-size: 1.4rem;
-  line-height: 2.55;
+  line-height: 2.15;
   text-align: justify;
   text-align-last: center;
   direction: rtl;
@@ -1538,20 +1538,22 @@ textarea.input {
 }
 
 .mushaf-num {
-  display: inline-grid;
-  place-items: center;
-  min-width: 25px;
-  height: 25px;
-  margin: 0 4px;
-  padding: 0 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* الحجم نسبة من حجم خط الصفحة، والعلامة بتقعد على سطر النص مش فوق الحروف */
+  width: 1.55em;
+  height: 1.55em;
+  margin: 0 0.28em;
   font-family: 'IBM Plex Sans Arabic', sans-serif;
-  font-size: 0.7rem;
+  font-size: 0.52em;
   font-weight: 600;
   line-height: 1;
   color: var(--brand-ink);
   background: var(--brand-soft);
   border-radius: 999px;
-  vertical-align: middle;
+  vertical-align: -0.35em;
+  flex: none;
 }
 
 .page-nav {
@@ -1901,3 +1903,34 @@ textarea.input {
 
 .mushaf { font-size: inherit; line-height: 2.45; }
 .mushaf-ayah { padding-block: 1px; }
+
+/* ---------- مراجعة الأسبوع ---------- */
+.review-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-3);
+}
+
+@media (min-width: 640px) {
+  .review-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+.review-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-2, rgba(255, 255, 255, 0.03));
+}
+
+.review-item b {
+  font-size: var(--t-3);
+  color: var(--ink);
+}
+
+.review-item span {
+  font-size: var(--t-1);
+  color: var(--muted);
+}
