@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { Entry, Habit, PrayerPrefs, Settings, SyncSettings } from './types';
 import * as db from './db';
-import { seedHabits } from './seed';
+import { defaultKeyOf, seedHabits } from './seed';
 import { entryIndex, type EntryIndex } from './stats';
 import { todayKey } from './dates';
 
@@ -113,6 +113,8 @@ export async function initStore(): Promise<void> {
       prayer: { ...DEFAULT_SETTINGS.prayer, ...(settings?.prayer ?? {}), notify: { ...(settings?.prayer?.notify ?? {}) } }
     }
   });
+
+  await dedupeDefaultHabits();
 }
 
 async function persistEntry(entry: Entry) {
@@ -129,6 +131,74 @@ async function persistHabit(habit: Habit) {
   const habits = [...rest, habit].sort((a, b) => a.sort - b.sort);
   notify({ habits });
   pushHook?.();
+}
+
+
+/**
+ * العادات الافتراضية كانت بتتزرع من جديد على كل جهاز جديد، فبقى عند المستخدم
+ * الفجر أربع مرات. الدالة دي بتلم النسخ المكرّرة في واحدة: بتختار النسخة اللي
+ * عليها أكتر تسجيلات، بتنقل تسجيلات الباقي عليها (أعلى قيمة في اليوم نفسه)،
+ * وبتعمل tombstone للباقي عشان المزامنة تمسحه من السيرفر كمان.
+ */
+export async function dedupeDefaultHabits(): Promise<number> {
+  const habits = state.habits.filter((h) => !h.deleted);
+  const entries = state.entries;
+  const groups = new Map<string, Habit[]>();
+  for (const h of habits) {
+    const key = defaultKeyOf(h);
+    if (!key) continue;
+    const list = groups.get(key);
+    if (list) list.push(h);
+    else groups.set(key, [h]);
+  }
+
+  const score = (h: Habit) => entries.filter((e) => e.habitId === h.id && !e.deleted && e.value > 0).length;
+  const now = new Date().toISOString();
+  const deadHabits: Habit[] = [];
+  const changedEntries: Entry[] = [];
+  const entryById = new Map(entries.map((e) => [e.id, e]));
+
+  for (const list of groups.values()) {
+    if (list.length < 2) continue;
+    const ranked = [...list].sort(
+      (a, b) => score(b) - score(a) || a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id)
+    );
+    const keeper = ranked[0];
+    for (const loser of ranked.slice(1)) {
+      for (const e of entries) {
+        if (e.habitId !== loser.id || e.deleted) continue;
+        const mergedId = `${keeper.id}|${e.date}`;
+        const current = entryById.get(mergedId);
+        if (!current || current.deleted || current.value < e.value) {
+          const merged: Entry = {
+            id: mergedId,
+            habitId: keeper.id,
+            date: e.date,
+            value: e.value,
+            deleted: false,
+            updatedAt: now
+          };
+          entryById.set(mergedId, merged);
+          changedEntries.push(merged);
+        }
+        const tomb: Entry = { ...e, deleted: true, updatedAt: now };
+        entryById.set(e.id, tomb);
+        changedEntries.push(tomb);
+      }
+      deadHabits.push({ ...loser, deleted: true, archived: true, updatedAt: now });
+    }
+  }
+
+  if (!deadHabits.length) return 0;
+
+  await db.putMany(db.STORE_HABITS, deadHabits);
+  await db.putMany(db.STORE_ENTRIES, changedEntries);
+  const deadIds = new Set(deadHabits.map((h) => h.id));
+  const nextHabits = state.habits.filter((h) => !deadIds.has(h.id));
+  const nextEntries = [...entryById.values()];
+  notify({ habits: nextHabits, entries: nextEntries, index: entryIndex(nextEntries) });
+  pushHook?.();
+  return deadHabits.length;
 }
 
 export function entryValue(habitId: string, date: string): number {

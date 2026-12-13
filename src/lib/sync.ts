@@ -1,8 +1,9 @@
 import type { Entry, Habit } from './types';
 import { useSyncExternalStore } from 'react';
 
-import { getState, replaceAll, updateSettings, setPushHook } from './store';
+import { dedupeDefaultHabits, getState, replaceAll, updateSettings, setPushHook } from './store';
 import { BACKEND } from './config';
+import * as db from './db';
 
 const SESSION_KEY = 'mudawama.session.v1';
 const PAGE = 500;
@@ -420,11 +421,16 @@ export async function syncNow(): Promise<SyncResult> {
       }
     }
 
-    const habits = [...localHabits.values()];
+    // العادات الممسوحة بتفضل في القاعدة كـtombstone عشان الرفع يقول للسيرفر إنها اتشالت،
+    // لكنها مش بتدخل الحالة اللي الواجهة والإحصائيات بتقرا منها.
+    const habits = [...localHabits.values()].filter((h) => !h.deleted);
     const entries = [...localEntries.values()];
     await replaceAll(habits, entries);
+    await dedupeDefaultHabits();
 
-    const rows = buildRows(habits, entries, session);
+    const storedHabits = await db.getAll<Habit>(db.STORE_HABITS);
+    const storedEntries = await db.getAll<Entry>(db.STORE_ENTRIES);
+    const rows = buildRows(storedHabits, storedEntries, session);
     const { habitRows, entryRows } = rows;
     await pushRows('habits', habitRows, session);
     await pushRows('entries', entryRows, session);
