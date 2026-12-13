@@ -140,7 +140,7 @@ function TodayScreen({ state, onToggle, onBump, onOpen, onAdd, onAccount, onQuic
         </button>
       ) : null}
 
-      <div className="card hero">
+      <div className="card hero" data-complete={allDone}>
         <Ring pct={stat.pct} done={stat.done} total={stat.total} />
         <div className="hero-copy">
           <div className="hero-title">{allDone ? 'اليوم كامل ✓' : `فاضل ${stat.total - stat.done} من ${stat.total}`}</div>

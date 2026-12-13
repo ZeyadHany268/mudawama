@@ -2,11 +2,12 @@ import { useEffect, type ReactNode } from 'react';
 import type { DayStat } from './lib/stats';
 
 export function Ring({ pct, done, total }: { pct: number; done: number; total: number }) {
+  const complete = pct >= 1;
   const r = 45;
   const c = 2 * Math.PI * r;
   const filled = Math.max(0, Math.min(1, pct)) * c;
   return (
-    <div className="ring" role="img" aria-label={`${done} من ${total} خلصوا`}>
+    <div className="ring" data-complete={complete} role="img" aria-label={`${done} من ${total} خلصوا`}>
       <svg width="104" height="104" viewBox="0 0 104 104">
         <defs>
           <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
@@ -14,14 +15,14 @@ export function Ring({ pct, done, total }: { pct: number; done: number; total: n
             <stop offset="100%" stopColor="var(--brand-2)" />
           </linearGradient>
         </defs>
-        <circle cx="52" cy="52" r={r} fill="none" stroke="var(--surface-3)" strokeWidth="9" />
+        <circle cx="52" cy="52" r={r} fill="none" stroke="var(--surface-3)" strokeWidth="10" />
         {filled > 0 ? <circle
           cx="52"
           cy="52"
           r={r}
           fill="none"
           stroke="url(#ringGrad)"
-          strokeWidth="9"
+          strokeWidth="10"
           strokeLinecap="round"
           strokeDasharray={`${filled} ${c - filled}`}
           style={{ transition: 'stroke-dasharray 0.5s ease' }}
@@ -51,10 +52,11 @@ export function Heatmap({ days }: { days: DayStat[] }) {
   return (
     <>
       <div className="heat" role="img" aria-label="خريطة آخر ١٢ أسبوع">
-        {days.map((d) => (
+        {days.map((d, i) => (
           <div
             key={d.date}
             className="heat-cell"
+            data-today={i === days.length - 1}
             title={`${d.date} — ${Math.round(d.pct * 100)}%`}
             style={{ background: cellColor(d.pct) }}
           />
