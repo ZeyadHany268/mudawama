@@ -8,7 +8,7 @@ import {
   activeHabits, dayStat, habitStreak, habitSummary, isSkipDay, overallStreak, rangeStats,
   weekdayAverages, weeklyTrend, weakestHabit
 } from './lib/stats';
-import { arabicDate, greeting, hijriDate, todayKey, WEEK_SHORT } from './lib/dates';
+import { arabicDate, greeting, hijriDate, todayKey, WEEK_LABEL, WEEK_SHORT } from './lib/dates';
 import { KIND_COLOR, KIND_LABEL, KINDS, type Habit, type HabitKind } from './lib/types';
 import { Bars, Check, Heatmap, IconBook, IconChart, IconGear, IconList, IconToday, Ring, Sheet, Spark, Toast } from './components';
 import { Glyph, GLYPH_KEYS } from './Glyph';
@@ -293,7 +293,7 @@ function InsightsScreen({ state }: { state: AppState }) {
                   <span>متوسط الالتزام</span>
                 </div>
                 <div className="review-item">
-                  <b>{weekBestDay ? WEEK_SHORT[weekBestDay.i] : '—'}</b>
+                  <b>{weekBestDay ? WEEK_LABEL[weekBestDay.i] : '—'}</b>
                   <span>أقوى يوم</span>
                 </div>
                 <div className="review-item">
