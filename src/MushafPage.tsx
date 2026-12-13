@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import BOOK from './data/mushaf.json';
 
 export interface MushafHeader {
@@ -98,6 +98,18 @@ export function MushafPage({
   const lines = useMemo(() => (page ? toLines(page) : []), [pageNo]);
   const innerRef = useRef<HTMLDivElement | null>(null);
   const [fit, setFit] = useState(18);
+  const [fontTick, setFontTick] = useState(0);
+
+  // لما خط المصحف يخلص تحميل، لازم نعيد القياس لأن مقاسات الخط الاحتياطي مختلفة.
+  useEffect(() => {
+    let alive = true;
+    void document.fonts?.ready.then(() => {
+      if (alive) setFontTick((t) => t + 1);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   // بنقيس عرض أطول سطر عند الحجم الحالي وبعدين نظبط الحجم على عرض الصفحة،
   // عشان كل سطر يملا المسافة من غير أي لف كلام مصطنع.
@@ -123,7 +135,7 @@ export function MushafPage({
     if (!widest) return;
     const target = Math.max(8, Math.min(46, (fit * avail) / widest));
     if (Math.abs(target - fit) > 0.2) setFit(Math.round(target * 10) / 10);
-  }, [pageNo, fit, zoom, pageWidth]);
+  }, [pageNo, fit, zoom, pageWidth, fontTick]);
 
   if (!page) return <p className="hint">الصفحة دي مش موجودة.</p>;
 
