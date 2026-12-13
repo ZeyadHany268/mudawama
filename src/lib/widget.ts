@@ -26,22 +26,33 @@ export async function pushWidget(state: AppState): Promise<void> {
   if (!hasWidget()) return;
   const today = todayKey();
   const stat = dayStat(state.habits, state.index, today);
-  let next = '';
+  const left = Math.max(0, stat.total - stat.done);
+  let nextLabel = '';
   let nextTime = '';
+  let nextAt = 0;
   try {
     const { lat, lon, method } = state.settings.prayer;
     const times = await timingsFor(lat, lon, method, today);
     const np = nextPrayer(times.times, new Date());
     if (np) {
-      next = np.isTomorrow ? `الفجر بكرة` : `الصلاة الجاية: ${np.label}`;
+      nextLabel = np.isTomorrow ? 'فجر بكرة' : np.label;
       nextTime = clock(np.at);
+      nextAt = np.at.getTime();
     }
   } catch {
     /* من غير مواقيت: الودجت بتعرض الحلقة بس */
   }
   try {
     await plugin.setData({
-      json: JSON.stringify({ done: stat.done, total: stat.total, next, nextTime, at: new Date().toISOString() })
+      json: JSON.stringify({
+        done: stat.done,
+        total: stat.total,
+        left,
+        nextLabel,
+        nextTime,
+        nextAt,
+        at: new Date().toISOString()
+      })
     });
   } catch {
     /* الودجت مش متاحة في النسخة دي */
