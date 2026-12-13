@@ -2,12 +2,12 @@ package com.zeyadhany.mudawama;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.webkit.WebView;
 import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
 
 import com.getcapacitor.BridgeActivity;
-import com.getcapacitor.BridgeWebView;
 
 public class MainActivity extends BridgeActivity {
 
@@ -41,12 +41,12 @@ public class MainActivity extends BridgeActivity {
     /** الضغط على الودجت بيفتح التطبيق على قائمة النهاردة مهما كان آخر تاب مفتوح. */
     private void openToday(Intent intent) {
         if (intent == null || !"today".equals(intent.getStringExtra("route"))) return;
-        BridgeWebView web = webView();
+        WebView web = webView();
         if (web == null) return;
         web.post(() -> web.evaluateJavascript("window.location.hash = '#/';", null));
     }
 
-    private BridgeWebView webView() {
+    private WebView webView() {
         if (getBridge() == null) return null;
         return getBridge().getWebView();
     }
@@ -56,7 +56,7 @@ public class MainActivity extends BridgeActivity {
      * وبعدين ضغطة تانية خلال ثانيتين بتعمل background للتطبيق بدل ما تقفله.
      */
     private void handleBack() {
-        BridgeWebView web = webView();
+        WebView web = webView();
         if (web == null) {
             leave();
             return;
