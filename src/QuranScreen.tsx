@@ -30,7 +30,8 @@ export function QuranScreen({ state, onToast, jumpTo, onJumpDone }: { state: App
   const [loading, setLoading] = useState(false);
   const [query, setQuery] = useState('');
   const progress = state.settings.quran;
-  const view = state.settings.quranView ?? 'mushaf';
+  // صفحة المصحف متقفولة دلوقتي لحد ما تظبيط السطور يخلص؛ القراءة العادية هي الافتراضي.
+  const view: string = 'plain';
 
   // آخر صفحة كان واقف عليها — بتفتح لوحدها أول ما يدخل القرآن
   useEffect(() => {
@@ -190,23 +191,6 @@ export function QuranScreen({ state, onToast, jumpTo, onJumpDone }: { state: App
             onClick={() => void updateSettings({ quranFont: Math.min(maxFont, (state.settings.quranFont ?? 26) + 2) })}
           >
             <span style={{ fontSize: 16 }}>أ+</span>
-          </button>
-        </div>
-
-        <div className="mf-view-toggle" style={{ marginBottom: 'var(--s-3)' }}>
-          <button
-            type="button"
-            className={view === 'mushaf' ? 'chip chip-brand' : 'chip'}
-            onClick={() => void updateSettings({ quranView: 'mushaf' })}
-          >
-            صفحة المصحف
-          </button>
-          <button
-            type="button"
-            className={view === 'plain' ? 'chip chip-brand' : 'chip'}
-            onClick={() => void updateSettings({ quranView: 'plain' })}
-          >
-            قراءة بخط كبير
           </button>
         </div>
 
