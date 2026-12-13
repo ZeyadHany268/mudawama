@@ -817,10 +817,22 @@ button {
   bottom: 0;
   z-index: 30;
   padding: var(--s-2) var(--s-3) calc(var(--s-2) + env(safe-area-inset-bottom));
-  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
   border-top: 1px solid var(--line);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
+}
+
+/* على الموبايل القائمة بتقف على آخر الشاشة، فبنعمل تلاشي بسيط فوقها
+   عشان الصفوف ما تبانش مقطوعة بالحد */
+.tabbar::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: 100%;
+  height: 28px;
+  background: linear-gradient(to top, var(--bg), transparent);
+  pointer-events: none;
 }
 
 @media (min-width: 900px) {
@@ -839,6 +851,7 @@ button {
     background: color-mix(in srgb, var(--surface) 92%, transparent);
   }
   .tabbar-inner { max-width: none; }
+  .tabbar::before { display: none; }
 }
 
 .tabbar-inner {
