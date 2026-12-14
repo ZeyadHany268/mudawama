@@ -75,8 +75,10 @@ export function MushafReader({
   // بنسيب فراغ فوق وتحت بمقدار الأدوات العايمة، عشان أول وآخر سطر ميختفوش تحتها.
   const spread = wide && box.w >= 1000;
   const availH = Math.max(240, box.h - 108);
-  const availW = spread ? (box.w - 24) / 2 : box.w;
-  const pageMaxW = box.w ? Math.min(availW, availH * RATIO) * zoom : 0;
+  // موبايل: العرض كامل (وبتتزحلق لتحت). لابتوب: صفحة أو صفحتين بالطول.
+  const pageMaxW = box.w
+    ? (spread ? Math.min((box.w - 24) / 2, availH * RATIO) : wide ? Math.min(box.w, availH * RATIO) : box.w) * zoom
+    : 0;
   const pageMaxH = pageMaxW / RATIO;
 
   // ترتيب الصفحات المتقابلة: الزوجي على اليمين والفردي على الشمال، وصفحة ١ لوحدها
