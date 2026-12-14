@@ -53,7 +53,8 @@ export function MushafReader({
     };
   }, [bottomGap, pageNo, sheet]);
 
-  const wide = box.w >= 900;
+  // العرض الكبير/الصغير بيتحدد من الشاشة نفسها مش من عرض العمود
+  const wide = typeof window !== 'undefined' && window.innerWidth >= 900;
   const zoom = prefs.zoom;
   // لابتوب: الصفحة بتتملا بالطول. موبايل: بالعرض (وبتسكرول لتحت لو أطول من الشاشة).
   // الاتنين بنفس نسبة المصحف 1352×3270، ومفيش قص لأي كلمة.
