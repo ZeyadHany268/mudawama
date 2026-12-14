@@ -302,6 +302,10 @@ export async function updateSettings(patch: SettingsPatch): Promise<void> {
     prayer: { ...state.settings.prayer, ...(patch.prayer ?? {}), notify: { ...state.settings.prayer.notify, ...(patch.prayer?.notify ?? {}) } },
     welcomed: patch.welcomed ?? state.settings.welcomed,
     quranFont: patch.quranFont ?? state.settings.quranFont ?? 26,
+    quranView: patch.quranView ?? state.settings.quranView ?? 'mushaf',
+    quranPage: patch.quranPage ?? state.settings.quranPage ?? 1,
+    quranPageTone: patch.quranPageTone ?? state.settings.quranPageTone ?? 'beige',
+    quranZoom: patch.quranZoom ?? state.settings.quranZoom ?? 1,
     khatma: patch.khatma !== undefined ? patch.khatma : state.settings.khatma,
     sync: { ...state.settings.sync, ...(patch.sync ?? {}) }
   };
