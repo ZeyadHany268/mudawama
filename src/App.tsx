@@ -690,6 +690,17 @@ function NotifyDiagCard({ onToast }: { onToast: (m: string) => void }) {
     }
   };
 
+  if (!native) {
+    return (
+      <section className="section">
+        <div className="panel">
+          <div className="panel-head"><h2 className="panel-title">الإشعارات</h2></div>
+          <p className="hint">التشخيص ده جوه تطبيق أندرويد بس — الإشعارات المجدولة مش بتشتغل من المتصفح.</p>
+        </div>
+      </section>
+    );
+  }
+
   const row = (label: string, ok: boolean | undefined) => (
     <div className="row-between" style={{ padding: '6px 0' }}>
       <span className="hint">{label}</span>
