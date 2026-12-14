@@ -33,7 +33,7 @@ export async function pushWidget(state: AppState): Promise<void> {
   try {
     const { lat, lon, method } = state.settings.prayer;
     const times = await timingsFor(lat, lon, method, today);
-    const np = nextPrayer(times.times, new Date());
+    const np = nextPrayer(times, new Date());
     if (np) {
       nextLabel = np.isTomorrow ? 'فجر بكرة' : np.label;
       nextTime = clock(np.at);

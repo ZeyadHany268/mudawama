@@ -1,4 +1,5 @@
 import { getAll, put, STORE_CACHE } from './db';
+import { zonedTimeToUtc } from './tz';
 
 const API = 'https://api.aladhan.com/v1';
 const DAY = 86400000;
@@ -56,6 +57,16 @@ export async function timingsFor(lat: number, lon: number, method: number, dateK
   }
 }
 
+/**
+ * وقت الصلاة كلحظة حقيقية بتوقيت البلد اللي المواقيت جاية منه،
+ * مش بتوقيت الموبايل — عشان لو سافر أو غيّر توقيت التليفون تفضل صح.
+ */
+export function toDateIn(day: DayTimes, hhmm: string): Date | null {
+  const tz = day.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
+  return zonedTimeToUtc(day.date, hhmm, tz);
+}
+
+/** @deprecated استخدم toDateIn — دي بتعتمد على توقيت الموبايل */
 export function toDate(hhmm: string, base = new Date()): Date | null {
   const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm);
   if (!m) return null;
@@ -71,21 +82,20 @@ export interface NextPrayer {
   isTomorrow: boolean;
 }
 
-export function nextPrayer(times: Record<string, string>, now = new Date()): NextPrayer | null {
-  let best: NextPrayer | null = null;
+export function nextPrayer(day: DayTimes, now = new Date()): NextPrayer | null {
   for (const p of PRAYERS) {
-    const at = toDate(times[p.key], now);
+    const at = toDateIn(day, day.times[p.key]);
     if (!at) continue;
     if (at.getTime() > now.getTime()) {
-      best = { key: p.key, label: p.label, at, isTomorrow: false };
-      break;
+      return { key: p.key, label: p.label, at, isTomorrow: false };
     }
   }
-  if (best) return best;
-  const fajr = toDate(times.Fajr, now);
+  // خلصت صلوات النهاردة: بناخد فجر النهاردة + ٢٤ ساعة. ده تقريبي (بيفرق دقيقة تقريباً
+  // لأن الفجر بيتحرك كل يوم) — التصحيح الكامل محتاج نجيب مواقيت بكرة من الـAPI.
+  const fajr = toDateIn(day, day.times.Fajr);
   if (!fajr) return null;
-  fajr.setDate(fajr.getDate() + 1);
-  return { key: 'Fajr', label: 'الفجر', at: fajr, isTomorrow: true };
+  const tomorrow = new Date(fajr.getTime() + 86400000);
+  return { key: 'Fajr', label: 'الفجر', at: tomorrow, isTomorrow: true };
 }
 
 export function countdown(ms: number): string {

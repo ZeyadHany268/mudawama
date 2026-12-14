@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
 import { Capacitor } from '@capacitor/core';
 import App from './App';
+import { ErrorBoundary } from './ErrorBoundary';
 import './styles.css';
 
 // في التطبيق الأندرويد الملفات جوه الـAPK نفسها، فالـservice worker مش محتاجينه
@@ -29,6 +30,8 @@ if (Capacitor.isNativePlatform()) {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
   </StrictMode>
 );

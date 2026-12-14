@@ -2,6 +2,7 @@ import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { PRAYERS, timingsFor } from './prayer';
 import { dayKey } from './dates';
+import { zonedTimeToUtc } from './tz';
 import type { PrayerPrefs } from './types';
 
 // إشعارات حقيقية على أندرويد (شغالة والتطبيق مقفول) عن طريق Capacitor Local Notifications.
@@ -9,15 +10,6 @@ import type { PrayerPrefs } from './types';
 export const isNative = () => Capacitor.isNativePlatform();
 
 const IDS: Record<string, number> = { Fajr: 101, Dhuhr: 102, Asr: 103, Maghrib: 104, Isha: 105, Morning: 106, Evening: 107, Wird: 108 };
-
-function at(hhmm: string, dayOffset: number): Date | null {
-  const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm.trim());
-  if (!m) return null;
-  const d = new Date();
-  d.setDate(d.getDate() + dayOffset);
-  d.setHours(Number(m[1]), Number(m[2]), 0, 0);
-  return d;
-}
 
 function shift(date: Date, minutes: number): Date {
   return new Date(date.getTime() + minutes * 60000);
@@ -61,7 +53,15 @@ export async function syncNativeReminders(prefs: PrayerPrefs): Promise<ReminderR
       const asked = await LocalNotifications.requestPermissions();
       if (asked.display !== 'granted') return 'denied';
     }
-    await LocalNotifications.cancel({ notifications: Object.values(IDS).map((id) => ({ id })) });
+    // بنلغي كل اللي ممكن يكون اتجدول: ٧ أيام × (الصلاة + التنبيه اللي قبلها) + الأذكار والورد
+    const allIds: number[] = [];
+    for (let day = 0; day < 7; day++) {
+      for (const id of Object.values(IDS)) {
+        allIds.push(id + day * 100);
+        allIds.push(id + day * 100 + 50);
+      }
+    }
+    await LocalNotifications.cancel({ notifications: allIds.map((id) => ({ id })) });
     await ensureChannels(prefs.adhanSound !== false);
 
     const wanted = Object.keys(prefs.notify ?? {}).filter((k) => prefs.notify[k]);
@@ -75,7 +75,8 @@ export async function syncNativeReminders(prefs: PrayerPrefs): Promise<ReminderR
       channelId?: string;
       smallIcon?: string;
     }[] = [];
-    for (let day = 0; day < 2; day++) {
+    // أسبوع كامل قدام، عشان لو مفتحش التطبيق كام يوم الإشعارات ماتقفش
+    for (let day = 0; day < 7; day++) {
       const d = new Date();
       d.setDate(d.getDate() + day);
       const key = dayKey(d);
@@ -86,9 +87,12 @@ export async function syncNativeReminders(prefs: PrayerPrefs): Promise<ReminderR
         times = null;
       }
       if (!times) continue;
+      // المواقيت بتوقيت البلد، مش توقيت الموبايل
+      const tz = times.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const atT = (hhmm: string) => zonedTimeToUtc(key, hhmm, tz);
       for (const p of PRAYERS) {
         if (!wanted.includes(p.key)) continue;
-        const when = at(times.times[p.key], day);
+        const when = atT(times.times[p.key]);
         if (!when || when.getTime() < Date.now()) continue;
         notifications.push({
           id: IDS[p.key] + day * 100,
@@ -96,7 +100,7 @@ export async function syncNativeReminders(prefs: PrayerPrefs): Promise<ReminderR
           body: `حان الآن وقت صلاة ${p.label} (${times.times[p.key]})`,
           schedule: { at: when, allowWhileIdle: true },
           channelId: CHANNEL,
-          smallIcon: 'ic_stat_icon_config_sample'
+          smallIcon: 'ic_stat_mudawama'
         });
         const headsUp = prefs.headsUp ?? 0;
         if (headsUp > 0) {
@@ -112,8 +116,8 @@ export async function syncNativeReminders(prefs: PrayerPrefs): Promise<ReminderR
           }
         }
       }
-      const fajr = at(times.times.Fajr, day);
-      const asr = at(times.times.Asr, day);
+      const fajr = atT(times.times.Fajr);
+      const asr = atT(times.times.Asr);
       if (wanted.includes('Morning') && fajr) {
         const when = shift(fajr, 45);
         if (when.getTime() > Date.now()) {

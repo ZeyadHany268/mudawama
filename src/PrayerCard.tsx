@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { countdown, nextPrayer, PRAYERS, timingsFor, toDate, type DayTimes } from './lib/prayer';
+import { countdown, nextPrayer, PRAYERS, timingsFor, toDateIn, type DayTimes } from './lib/prayer';
 import { todayKey } from './lib/dates';
 import { updateSettings, type AppState } from './lib/store';
 import { Glyph } from './Glyph';
@@ -66,7 +66,7 @@ export function PrayerCard({ state, onToast }: { state: AppState; onToast: (m: s
     const timers: number[] = [];
     for (const p of PRAYERS) {
       if (!notifyMap[p.key]) continue;
-      const at = toDate(data.times[p.key]);
+      const at = toDateIn(data, data.times[p.key]);
       if (!at) continue;
       const ms = at.getTime() - Date.now();
       if (ms > 0 && ms < 6 * 3600 * 1000) timers.push(window.setTimeout(() => void notify(p.label, data.times[p.key]), ms));
@@ -74,7 +74,7 @@ export function PrayerCard({ state, onToast }: { state: AppState; onToast: (m: s
     return () => timers.forEach((t) => window.clearTimeout(t));
   }, [data, notifyMap]);
 
-  const next = data ? nextPrayer(data.times, new Date(now)) : null;
+  const next = data ? nextPrayer(data, new Date(now)) : null;
 
   const askPermission = async () => {
     if (!('Notification' in window)) {
