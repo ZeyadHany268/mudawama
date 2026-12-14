@@ -32,7 +32,8 @@ export function MushafReader({
   onPrefs,
   onToast,
   header,
-  notice
+  notice,
+  onViewChange
 }: {
   pageNo: number;
   onPage: (n: number) => void;
@@ -42,6 +43,7 @@ export function MushafReader({
   onToast: (m: string) => void;
   header?: ReaderHeader;
   notice?: string;
+  onViewChange?: (view: 'mushaf' | 'plain') => void;
 }) {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
@@ -69,16 +71,22 @@ export function MushafReader({
 
   const wide = typeof window !== 'undefined' && window.innerWidth >= 900;
   const zoom = prefs.zoom;
-  // لابتوب: الصفحة بتملا الطول. موبايل: بتملا العرض (وبتتزحلق لتحت لو أطول من الشاشة).
-  // الاتنين بنفس نسبة المصحف، ومفيش قص لأي كلمة.
-  // بنسيب فراغ فوق وتحت بمقدار الأدوات العايمة، عشان أول وآخر سطر ميختفوش تحتها
+  // على اللابتوب بنعرض صفحتين متقابلين زي المصحف المفتوح، وعلى الموبايل صفحة واحدة.
+  // بنسيب فراغ فوق وتحت بمقدار الأدوات العايمة، عشان أول وآخر سطر ميختفوش تحتها.
+  const spread = wide && box.w >= 1000;
   const availH = Math.max(240, box.h - 108);
-  const pageMaxW = box.w
-    ? wide
-      ? Math.min(box.w, availH * RATIO) * zoom
-      : box.w * zoom
-    : 0;
+  const availW = spread ? (box.w - 24) / 2 : box.w;
+  const pageMaxW = box.w ? Math.min(availW, availH * RATIO) * zoom : 0;
   const pageMaxH = pageMaxW / RATIO;
+
+  // ترتيب الصفحات المتقابلة: الزوجي على اليمين والفردي على الشمال، وصفحة ١ لوحدها
+  const firstOfSpread = pageNo <= 1 ? 1 : pageNo % 2 === 0 ? pageNo : pageNo - 1;
+  const shown: number[] = !spread
+    ? [pageNo]
+    : firstOfSpread === 1
+      ? [1]
+      : [firstOfSpread, Math.min(MUSHAF_TOTAL_PAGES, firstOfSpread + 1)];
+  const step = spread ? 2 : 1;
 
   const chromeHidden = prefs.chrome === 'hidden';
   const toggleChrome = () => onPrefs({ chrome: chromeHidden ? 'shown' : 'hidden' });
@@ -124,18 +132,23 @@ export function MushafReader({
           const dx = end - start;
           if (Math.abs(dx) < 55) return;
           suppressTap.current = true;
-          goPage(dx < 0 ? pageNo + 1 : pageNo - 1);
+          goPage(dx < 0 ? pageNo + step : pageNo - step);
         }}
       >
         <div className="mfr-stage-inner">
           {box.w > 0 ? (
-            <MushafImagePage
-              pageNo={pageNo}
-              maxWidth={pageMaxW}
-              maxHeight={pageMaxH}
-              tone={prefs.tone}
-              onAyah={(s, a) => onAyah?.(s, a, pageNo)}
-            />
+            <div className={spread ? 'mfr-spread' : undefined}>
+              {shown.map((n) => (
+                <MushafImagePage
+                  key={n}
+                  pageNo={n}
+                  maxWidth={pageMaxW}
+                  maxHeight={pageMaxH}
+                  tone={prefs.tone}
+                  onAyah={(s, a) => onAyah?.(s, a, n)}
+                />
+              ))}
+            </div>
           ) : null}
         </div>
       </div>
@@ -169,7 +182,7 @@ export function MushafReader({
       <button
         className="mfr-arrow mfr-arrow--prev"
         type="button"
-        onClick={() => goPage(pageNo - 1)}
+        onClick={() => goPage(pageNo - step)}
         disabled={pageNo <= 1}
         aria-label="الصفحة السابقة"
       >
@@ -178,7 +191,7 @@ export function MushafReader({
       <button
         className="mfr-arrow mfr-arrow--next"
         type="button"
-        onClick={() => goPage(pageNo + 1)}
+        onClick={() => goPage(pageNo + step)}
         disabled={pageNo >= MUSHAF_TOTAL_PAGES}
         aria-label="الصفحة التالية"
       >
@@ -254,13 +267,23 @@ export function MushafReader({
               </div>
             </div>
 
-            <div className="field" style={{ marginBottom: 0 }}>
+            <div className="field">
               <span className="field-label">لون الصفحة</span>
               <div className="seg">
                 <button type="button" aria-pressed={prefs.tone === 'beige'} onClick={() => onPrefs({ tone: 'beige' })}>ورق بيج</button>
                 <button type="button" aria-pressed={prefs.tone === 'dark'} onClick={() => onPrefs({ tone: 'dark' })}>غامق</button>
               </div>
             </div>
+
+            {onViewChange ? (
+              <div className="field" style={{ marginBottom: 0 }}>
+                <span className="field-label">طريقة القراءة</span>
+                <div className="seg">
+                  <button type="button" aria-pressed onClick={() => onViewChange('mushaf')}>صفحة مصحف</button>
+                  <button type="button" aria-pressed={false} onClick={() => onViewChange('plain')}>نص عادي</button>
+                </div>
+              </div>
+            ) : null}
 
             <p className="hint" style={{ marginTop: 12 }}>
               دوس على الصفحة نفسها تخفي الأدوات وتظهرها.

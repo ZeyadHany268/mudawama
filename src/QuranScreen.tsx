@@ -249,6 +249,7 @@ export function QuranScreen({ state, onToast, jumpTo, onJumpDone }: { state: App
               })
             }
             onToast={onToast}
+            onViewChange={(v) => void updateSettings({ quranView: v })}
             header={{
               title: `صفحة ${toArabicDigits(pageNo)} من ${toArabicDigits(TOTAL_PAGES)}`,
               sub: surahNames || undefined,
@@ -265,12 +266,19 @@ export function QuranScreen({ state, onToast, jumpTo, onJumpDone }: { state: App
         ) : null}
 
         {view === 'plain' && page ? (
+          <>
+          <div className="reader-controls" style={{ justifyContent: 'flex-end' }}>
+            <button className="btn btn-ghost btn-sm" type="button" onClick={() => void updateSettings({ quranView: 'mushaf' })}>
+              صفحة مصحف
+            </button>
+          </div>
           <div
             className={(state.settings.quranFont ?? 26) > 28 ? 'mushaf-wrap mushaf-wrap--rag' : 'mushaf-wrap'}
             style={{ fontSize: `${state.settings.quranFont ?? 26}px` }}
           >
             <MushafPageView page={page} markedSurah={progress?.surah} markedAyah={progress?.ayah} onPick={(a) => void bookmark(a)} />
           </div>
+          </>
         ) : null}
 
         <div className="page-nav">

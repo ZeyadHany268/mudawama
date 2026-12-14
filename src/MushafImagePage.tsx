@@ -62,7 +62,9 @@ export function MushafImagePage({
                 role="button"
                 tabIndex={0}
                 aria-label={`${NAMES[String(a.sura)] ?? ''} ${toArabicDigits(a.ayah)}`}
-                onClick={() => {
+                onClick={(e) => {
+                  // ضغطة الآية بتظلّل وبتوقف عند الآية — مش بتخفي الأدوات
+                  e.stopPropagation();
                   setSelected(key);
                   onAyah?.(a.sura, a.ayah);
                 }}

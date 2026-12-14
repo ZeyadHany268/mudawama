@@ -2042,6 +2042,14 @@ textarea.input {
   justify-content: center;
 }
 
+/* صفحتين متقابلين زي المصحف المفتوح (لابتوب بس) */
+.mfr-spread {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
 .mfr-top {
   position: absolute;
   top: calc(8px + env(safe-area-inset-top));
