@@ -19,7 +19,10 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(WidgetBridge.class);
         registerPlugin(SyncBridge.class);
+        registerPlugin(NotifyBridge.class);
         super.onCreate(savedInstanceState);
+        // القناة بتتعمل من أول تشغيل، مش لما أول تذكير يشتغل.
+        NotifyBridge.ensureChannel(getApplicationContext());
         openToday(getIntent());
 
         // معالج الرجوع الحديث (OnBackPressedDispatcher) بدل onBackPressed المهجورة،

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
+import { hasNotifyDiag, notifyStatus, notifyTest, openNotifySettings, type NotifyStatus } from './lib/notifyDiag';
 import {
   archiveHabit, bumpEntry, createHabit, deleteHabit, entryValue, exportData, importData,
   initStore, moveHabit, resetEverything, setEntryValue, toggleEntry, updateHabit, updateSettings,
@@ -650,6 +651,70 @@ function AccountSection({ state, onToast }: { state: AppState; onToast: (m: stri
   );
 }
 
+function NotifyDiagCard({ onToast }: { onToast: (m: string) => void }) {
+  const native = hasNotifyDiag();
+  const [st, setSt] = useState<NotifyStatus | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const refresh = () => {
+    if (!native) return;
+    notifyStatus()
+      .then(setSt)
+      .catch(() => setSt(null));
+  };
+
+  useEffect(() => {
+    refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const run = async () => {
+    if (!native) {
+      onToast('الإشعارات المجدولة شغالة جوه تطبيق أندرويد بس');
+      return;
+    }
+    setBusy(true);
+    try {
+      const r = await notifyTest(10);
+      setSt(r);
+      if (!r.scheduled) {
+        await openNotifySettings();
+        onToast('إذن الإشعارات مقفول — فتحتلك إعدادات التطبيق');
+      } else {
+        onToast('الإشعار جاي بعد ١٠ ثواني — اقفل الشاشة واستنى');
+      }
+    } catch {
+      onToast('مش قادر أبعت الإشعار التجريبي');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const row = (label: string, ok: boolean | undefined) => (
+    <div className="row-between" style={{ padding: '6px 0' }}>
+      <span className="hint">{label}</span>
+      <span className="hint" style={{ color: ok ? 'var(--brand-ink)' : 'var(--ink-2)' }}>
+        {st === null ? '—' : ok ? 'أيوه' : 'لأ'}
+      </span>
+    </div>
+  );
+
+  return (
+    <section className="section">
+      <div className="panel">
+        <div className="panel-head"><h2 className="panel-title">الإشعارات</h2></div>
+        {row('إذن الإشعارات', st?.notifications)}
+        {row('الأذونات الدقيقة (exact alarms)', st?.exact)}
+        {row('قناة الأذان', st?.channel)}
+        <button className="btn btn-ghost btn-block mt-3" onClick={() => void run()} disabled={busy}>
+          {busy ? 'بيتبعت…' : 'جرّب إشعار'}
+        </button>
+        <p className="hint mt-3">هيوصل بعد ١٠ ثواني على نفس قناة التذكيرات. اقفل الشاشة واستنى.</p>
+      </div>
+    </section>
+  );
+}
+
 function SettingsScreen({ state, onToast, onReset }: { state: AppState; onToast: (m: string) => void; onReset: () => void }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [nameDraft, setNameDraft] = useState(state.settings.name);
@@ -685,6 +750,8 @@ function SettingsScreen({ state, onToast, onReset }: { state: AppState; onToast:
       </div>
 
       <AccountSection state={state} onToast={onToast} />
+
+      <NotifyDiagCard onToast={onToast} />
 
       <section className="section">
         <div className="panel">

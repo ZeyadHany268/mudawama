@@ -71,7 +71,7 @@ export async function syncNativeReminders(prefs: PrayerPrefs): Promise<ReminderR
       id: number;
       title: string;
       body: string;
-      schedule: { at: Date };
+      schedule: { at: Date; allowWhileIdle?: boolean };
       channelId?: string;
       smallIcon?: string;
     }[] = [];
@@ -94,7 +94,7 @@ export async function syncNativeReminders(prefs: PrayerPrefs): Promise<ReminderR
           id: IDS[p.key] + day * 100,
           title: 'مُداومة',
           body: `حان الآن وقت صلاة ${p.label} (${times.times[p.key]})`,
-          schedule: { at: when },
+          schedule: { at: when, allowWhileIdle: true },
           channelId: CHANNEL,
           smallIcon: 'ic_stat_icon_config_sample'
         });
@@ -106,7 +106,7 @@ export async function syncNativeReminders(prefs: PrayerPrefs): Promise<ReminderR
               id: IDS[p.key] + day * 100 + 50,
               title: 'مُداومة',
               body: `فاضل ${headsUp} دقايق على ${p.label}`,
-              schedule: { at: soon },
+              schedule: { at: soon, allowWhileIdle: true },
               channelId: HEADS_UP_CHANNEL
             });
           }
@@ -117,19 +117,19 @@ export async function syncNativeReminders(prefs: PrayerPrefs): Promise<ReminderR
       if (wanted.includes('Morning') && fajr) {
         const when = shift(fajr, 45);
         if (when.getTime() > Date.now()) {
-          notifications.push({ id: IDS.Morning + day * 100, title: 'مُداومة', body: 'وقت أذكار الصباح 🌤', schedule: { at: when } });
+          notifications.push({ id: IDS.Morning + day * 100, title: 'مُداومة', body: 'وقت أذكار الصباح 🌤', schedule: { at: when, allowWhileIdle: true } });
         }
       }
       if (wanted.includes('Evening') && asr) {
         const when = shift(asr, 35);
         if (when.getTime() > Date.now()) {
-          notifications.push({ id: IDS.Evening + day * 100, title: 'مُداومة', body: 'وقت أذكار المساء 🌙', schedule: { at: when } });
+          notifications.push({ id: IDS.Evening + day * 100, title: 'مُداومة', body: 'وقت أذكار المساء 🌙', schedule: { at: when, allowWhileIdle: true } });
         }
       }
       if (wanted.includes('Wird') && fajr) {
         const when = shift(fajr, 120);
         if (when.getTime() > Date.now()) {
-          notifications.push({ id: IDS.Wird + day * 100, title: 'مُداومة', body: 'ورد القرآن مستنيك 📖', schedule: { at: when } });
+          notifications.push({ id: IDS.Wird + day * 100, title: 'مُداومة', body: 'ورد القرآن مستنيك 📖', schedule: { at: when, allowWhileIdle: true } });
         }
       }
     }
