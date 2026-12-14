@@ -1,14 +1,29 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { MushafImagePage } from './MushafImagePage';
-import { MUSHAF_TOTAL_PAGES } from './lib/mushafPages';
+import { MUSHAF_PAGE_H, MUSHAF_PAGE_W, MUSHAF_TOTAL_PAGES } from './lib/mushafPages';
 import { pageOfAyah, toArabicDigits } from './lib/quran';
 import SURAHS from './data/surahs.json';
 
 export interface ReaderPrefs {
   tone: 'beige' | 'dark';
   zoom: number;
+  chrome: 'shown' | 'hidden';
 }
 
+export interface ReaderHeader {
+  title: string;
+  sub?: string;
+  onBack?: () => void;
+  chip?: { label: string; onClick: () => void };
+  action?: { label: string; onClick: () => void; disabled?: boolean };
+}
+
+const RATIO = MUSHAF_PAGE_W / MUSHAF_PAGE_H;
+
+/**
+ * قارئ المصحف: الصفحة بتملا الشاشة كلها، والأدوات (رجوع، العنوان، الأسهم، الترس)
+ * عايمة فوقها. ضغطة واحدة على الصفحة بتخفي/تظهر الأدوات.
+ */
 export function MushafReader({
   pageNo,
   onPage,
@@ -16,7 +31,8 @@ export function MushafReader({
   prefs,
   onPrefs,
   onToast,
-  bottomGap = 64
+  header,
+  notice
 }: {
   pageNo: number;
   onPage: (n: number) => void;
@@ -24,7 +40,8 @@ export function MushafReader({
   prefs: ReaderPrefs;
   onPrefs: (patch: Partial<ReaderPrefs>) => void;
   onToast: (m: string) => void;
-  bottomGap?: number;
+  header?: ReaderHeader;
+  notice?: string;
 }) {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
@@ -32,37 +49,37 @@ export function MushafReader({
   const [pageDraft, setPageDraft] = useState('');
   const [ayahDraft, setAyahDraft] = useState('');
   const touchX = useRef<number | null>(null);
+  const suppressTap = useRef(false);
 
   useLayoutEffect(() => {
     const el = stageRef.current;
     if (!el) return;
-    const measure = () => {
-      const r = el.getBoundingClientRect();
-      const top = r.top + window.scrollY;
-      // المساحة اللي تحت الصفحة: شريط التابات + أسهم التنقل
-      const h = Math.max(240, window.innerHeight - top - bottomGap);
-      setBox({ w: Math.round(r.width), h: Math.round(h) });
-    };
+    const measure = () => setBox({ w: el.clientWidth, h: el.clientHeight });
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     window.addEventListener('resize', measure);
+    window.addEventListener('orientationchange', measure);
     return () => {
       ro.disconnect();
       window.removeEventListener('resize', measure);
+      window.removeEventListener('orientationchange', measure);
     };
-  }, [bottomGap, pageNo, sheet]);
+  }, []);
 
-  // العرض الكبير/الصغير بيتحدد من الشاشة نفسها مش من عرض العمود
   const wide = typeof window !== 'undefined' && window.innerWidth >= 900;
   const zoom = prefs.zoom;
-  // لابتوب: الصفحة بتتملا بالطول. موبايل: بالعرض (وبتسكرول لتحت لو أطول من الشاشة).
-  // الاتنين بنفس نسبة المصحف 1352×3270، ومفيش قص لأي كلمة.
-  const ratio = 1352 / 3270;
-  const pageMaxW = wide
-    ? Math.min(box.w, Math.max(240, box.h) * ratio) * zoom
-    : box.w * zoom;
-  const pageMaxH = pageMaxW / ratio;
+  // لابتوب: الصفحة بتملا الطول. موبايل: بتملا العرض (وبتتزحلق لتحت لو أطول من الشاشة).
+  // الاتنين بنفس نسبة المصحف، ومفيش قص لأي كلمة.
+  const pageMaxW = box.w
+    ? wide
+      ? Math.min(box.w, Math.max(240, box.h) * RATIO) * zoom
+      : box.w * zoom
+    : 0;
+  const pageMaxH = pageMaxW / RATIO;
+
+  const chromeHidden = prefs.chrome === 'hidden';
+  const toggleChrome = () => onPrefs({ chrome: chromeHidden ? 'shown' : 'hidden' });
 
   const goPage = (n: number) => {
     const target = Math.min(MUSHAF_TOTAL_PAGES, Math.max(1, n));
@@ -82,12 +99,20 @@ export function MushafReader({
   };
 
   return (
-    <div className="mfr" style={{ ["--mfr-bottom" as string]: `${bottomGap}px` }}>
+    <div className={chromeHidden ? 'mfr mfr--full chrome-hidden' : 'mfr mfr--full'}>
       <div
         className="mfr-stage"
         ref={stageRef}
+        onClick={() => {
+          if (suppressTap.current) {
+            suppressTap.current = false;
+            return;
+          }
+          toggleChrome();
+        }}
         onTouchStart={(e) => {
           touchX.current = e.touches[0]?.clientX ?? null;
+          suppressTap.current = false;
         }}
         onTouchEnd={(e) => {
           const start = touchX.current;
@@ -96,19 +121,48 @@ export function MushafReader({
           if (start === null || end === null) return;
           const dx = end - start;
           if (Math.abs(dx) < 55) return;
+          suppressTap.current = true;
           goPage(dx < 0 ? pageNo + 1 : pageNo - 1);
         }}
       >
-        {box.w > 0 ? (
-          <MushafImagePage
-            pageNo={pageNo}
-            maxWidth={pageMaxW}
-            maxHeight={pageMaxH}
-            tone={prefs.tone}
-            onAyah={(s, a) => onAyah?.(s, a, pageNo)}
-          />
-        ) : null}
+        <div className="mfr-stage-inner">
+          {box.w > 0 ? (
+            <MushafImagePage
+              pageNo={pageNo}
+              maxWidth={pageMaxW}
+              maxHeight={pageMaxH}
+              tone={prefs.tone}
+              onAyah={(s, a) => onAyah?.(s, a, pageNo)}
+            />
+          ) : null}
+        </div>
       </div>
+
+      {header ? (
+        <div className="mfr-top">
+          {header.onBack ? (
+            <button className="icon-btn" onClick={header.onBack} aria-label="رجوع">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M9 6l6 6-6 6" /></svg>
+            </button>
+          ) : null}
+          <div className="mfr-top-text">
+            <span className="mfr-top-title">{header.title}</span>
+            {header.sub ? <span className="mfr-top-sub num">{header.sub}</span> : null}
+          </div>
+          {header.chip ? (
+            <button className="chip chip-brand" type="button" onClick={header.chip.onClick} style={{ flex: 'none' }}>
+              {header.chip.label}
+            </button>
+          ) : null}
+          {header.action ? (
+            <button className="btn btn-primary btn-sm mfr-top-action" type="button" onClick={header.action.onClick} disabled={header.action.disabled}>
+              {header.action.label}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
+      {notice ? <div className="mfr-notice">{notice}</div> : null}
 
       <button
         className="mfr-arrow mfr-arrow--prev"
@@ -205,6 +259,10 @@ export function MushafReader({
                 <button type="button" aria-pressed={prefs.tone === 'dark'} onClick={() => onPrefs({ tone: 'dark' })}>غامق</button>
               </div>
             </div>
+
+            <p className="hint" style={{ marginTop: 12 }}>
+              دوس على الصفحة نفسها تخفي الأدوات وتظهرها.
+            </p>
           </div>
         </div>
       ) : null}

@@ -150,6 +150,7 @@ export function QuranScreen({ state, onToast, jumpTo, onJumpDone }: { state: App
     const surahNames = surahList.length > 1 ? surahList.map((s) => s.name).join(' · ') : '';
     return (
       <>
+        {view === 'plain' ? (
         <div className="page-head">
           <button className="icon-btn" onClick={() => { setPageNo(null); setPage(null); }} aria-label="رجوع لقائمة السور">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M9 6l6 6-6 6" /></svg>
@@ -170,6 +171,7 @@ export function QuranScreen({ state, onToast, jumpTo, onJumpDone }: { state: App
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 6l-6 6 6 6" /></svg>
           </button>
         </div>
+        ) : null}
 
         {pageError ? <div className="callout" data-tone="warn"><span>{pageError}</span></div> : null}
         {loading ? <p className="hint">بجيب الصفحة…</p> : null}
@@ -234,14 +236,31 @@ export function QuranScreen({ state, onToast, jumpTo, onJumpDone }: { state: App
             pageNo={pageNo}
             onPage={(n) => void openPage(n)}
             onAyah={(sura, ayah, page) => void markAyah(sura, ayah, page)}
-            prefs={{ tone: state.settings.quranPageTone ?? 'beige', zoom: state.settings.quranZoom ?? 1 }}
+            prefs={{
+              tone: state.settings.quranPageTone ?? 'beige',
+              zoom: state.settings.quranZoom ?? 1,
+              chrome: state.settings.quranChrome ?? 'shown'
+            }}
             onPrefs={(patch) =>
               void updateSettings({
                 ...(patch.tone ? { quranPageTone: patch.tone } : {}),
-                ...(patch.zoom ? { quranZoom: patch.zoom } : {})
+                ...(patch.zoom ? { quranZoom: patch.zoom } : {}),
+                ...(patch.chrome ? { quranChrome: patch.chrome } : {})
               })
             }
             onToast={onToast}
+            header={{
+              title: `صفحة ${toArabicDigits(pageNo)} من ${toArabicDigits(TOTAL_PAGES)}`,
+              sub: surahNames || undefined,
+              onBack: () => {
+                setPageNo(null);
+                setPage(null);
+              },
+              chip:
+                progress && progress.page !== pageNo
+                  ? { label: `وقفتي · ${toArabicDigits(progress.page)}`, onClick: () => void openPage(progress.page) }
+                  : undefined
+            }}
           />
         ) : null}
 

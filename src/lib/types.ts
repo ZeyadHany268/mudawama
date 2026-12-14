@@ -68,6 +68,8 @@ export interface Settings {
   quranPage?: number;
   quranPageTone?: 'beige' | 'dark';
   quranZoom?: number;
+  /** الأدوات العايمة على صفحة المصحف: ظاهرة ولا مخفية */
+  quranChrome?: 'shown' | 'hidden';
 }
 
 export const KINDS: { id: HabitKind; label: string }[] = [

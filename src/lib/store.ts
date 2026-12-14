@@ -27,6 +27,7 @@ export const DEFAULT_SETTINGS: Settings = {
   quranPage: 1,
   quranPageTone: 'beige' as const,
   quranZoom: 1,
+  quranChrome: 'shown' as const,
   khatma: null
 };
 
@@ -306,6 +307,7 @@ export async function updateSettings(patch: SettingsPatch): Promise<void> {
     quranPage: patch.quranPage ?? state.settings.quranPage ?? 1,
     quranPageTone: patch.quranPageTone ?? state.settings.quranPageTone ?? 'beige',
     quranZoom: patch.quranZoom ?? state.settings.quranZoom ?? 1,
+    quranChrome: patch.quranChrome ?? state.settings.quranChrome ?? 'shown',
     khatma: patch.khatma !== undefined ? patch.khatma : state.settings.khatma,
     sync: { ...state.settings.sync, ...(patch.sync ?? {}) }
   };
