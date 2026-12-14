@@ -2007,7 +2007,7 @@ textarea.input {
 /* ---------- mushaf page: صور الصفحات الجاهزة ---------- */
 .mf-wrap {
   overflow-x: auto;
-  padding: 4px 2px 8px;
+  padding: 4px 2px 96px;
   -webkit-overflow-scrolling: touch;
   display: flex;
   justify-content: center;
