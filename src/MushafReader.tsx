@@ -16,7 +16,7 @@ export function MushafReader({
   prefs,
   onPrefs,
   onToast,
-  bottomGap = 96
+  bottomGap = 64
 }: {
   pageNo: number;
   onPage: (n: number) => void;
@@ -55,12 +55,13 @@ export function MushafReader({
 
   const wide = box.w >= 900;
   const zoom = prefs.zoom;
-  // على اللابتوب بنملأ الطول، وعلى الموبايل بنملأ العرض — والزوم بيزوّد الاتنين
-  const maxW = box.w * zoom;
-  const maxH = (wide ? box.h : box.h) * zoom;
-  const fitW = Math.min(maxW, wide ? maxH * (1352 / 3270) : maxW);
-  const pageMaxW = wide ? Math.min(maxW, maxH * (1352 / 3270)) : fitW;
-  const pageMaxH = wide ? maxH : maxH;
+  // لابتوب: الصفحة بتتملا بالطول. موبايل: بالعرض (وبتسكرول لتحت لو أطول من الشاشة).
+  // الاتنين بنفس نسبة المصحف 1352×3270، ومفيش قص لأي كلمة.
+  const ratio = 1352 / 3270;
+  const pageMaxW = wide
+    ? Math.min(box.w, Math.max(240, box.h) * ratio) * zoom
+    : box.w * zoom;
+  const pageMaxH = pageMaxW / ratio;
 
   const goPage = (n: number) => {
     const target = Math.min(MUSHAF_TOTAL_PAGES, Math.max(1, n));
@@ -80,7 +81,7 @@ export function MushafReader({
   };
 
   return (
-    <div className="mfr">
+    <div className="mfr" style={{ ["--mfr-bottom" as string]: `${bottomGap}px` }}>
       <div
         className="mfr-stage"
         ref={stageRef}
@@ -108,15 +109,24 @@ export function MushafReader({
         ) : null}
       </div>
 
-      <div className="mfr-nav">
-        <button className="icon-btn" onClick={() => goPage(pageNo - 1)} disabled={pageNo <= 1} aria-label="الصفحة السابقة">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M9 6l6 6-6 6" /></svg>
-        </button>
-        <span className="hint num">صفحة {toArabicDigits(pageNo)} من {toArabicDigits(MUSHAF_TOTAL_PAGES)}</span>
-        <button className="icon-btn" onClick={() => goPage(pageNo + 1)} disabled={pageNo >= MUSHAF_TOTAL_PAGES} aria-label="الصفحة التالية">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 6l-6 6 6 6" /></svg>
-        </button>
-      </div>
+      <button
+        className="mfr-arrow mfr-arrow--prev"
+        type="button"
+        onClick={() => goPage(pageNo - 1)}
+        disabled={pageNo <= 1}
+        aria-label="الصفحة السابقة"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M9 6l6 6-6 6" /></svg>
+      </button>
+      <button
+        className="mfr-arrow mfr-arrow--next"
+        type="button"
+        onClick={() => goPage(pageNo + 1)}
+        disabled={pageNo >= MUSHAF_TOTAL_PAGES}
+        aria-label="الصفحة التالية"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 6l-6 6 6 6" /></svg>
+      </button>
 
       <button className="mfr-gear" type="button" aria-label="إعدادات الصفحة" onClick={() => setSheet(true)}>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
