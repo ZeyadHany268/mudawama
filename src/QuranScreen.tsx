@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { mushafPage, normalizeArabic, surah, surahList, TOTAL_PAGES, toArabicDigits, type MushafPage, type PageAyah, type SurahMeta } from './lib/quran';
+import { juzOfPage, mushafPage, normalizeArabic, pageOfAyah, surah, surahList, TOTAL_PAGES, toArabicDigits, type MushafPage, type PageAyah, type SurahMeta } from './lib/quran';
 import { MushafPageView } from './MushafPageView';
-import { MUSHAF_PAGES, MushafPage as MushafSheet, pageOfAyah } from './MushafPage';
+import { MushafImagePage } from './MushafImagePage';
+import { MUSHAF_TOTAL_PAGES } from './lib/mushafPages';
+import SURAHS from './data/surahs.json';
 import { updateSettings } from './lib/store';
 import { arabicDate, todayKey } from './lib/dates';
 import { saveQuran, type AppState } from './lib/store';
@@ -26,12 +28,11 @@ export function QuranScreen({ state, onToast, jumpTo, onJumpDone }: { state: App
   const maxFont = Math.max(20, Math.min(40, Math.floor((Math.min(vw, 900) - 96) / 10)));
   const touchX = useRef<number | null>(null);
   // الصفحة بتتكبر كلها مع بعض: العرض ٢٤em، فالخط بيتحسب من عرض الشاشة × تكبير المستخدم
-  const zoom = (state.settings.quranFont ?? 26) / 26;
   const [loading, setLoading] = useState(false);
   const [query, setQuery] = useState('');
   const progress = state.settings.quran;
   // صفحة المصحف متقفولة دلوقتي لحد ما تظبيط السطور يخلص؛ القراءة العادية هي الافتراضي.
-  const view: string = new URLSearchParams(location.search).get('mushaf') === '1' ? 'mushaf' : 'plain';
+  const view = state.settings.quranView ?? 'mushaf';
 
   // آخر صفحة كان واقف عليها — بتفتح لوحدها أول ما يدخل القرآن
   useEffect(() => {
@@ -51,7 +52,7 @@ export function QuranScreen({ state, onToast, jumpTo, onJumpDone }: { state: App
   }, []);
 
   const openPage = async (n: number) => {
-    const target = Math.min(MUSHAF_PAGES, Math.max(1, n));
+    const target = Math.min(MUSHAF_TOTAL_PAGES, Math.max(1, n));
     setPageNo(target);
     setPage(null);
     setPageError('');
@@ -116,6 +117,40 @@ export function QuranScreen({ state, onToast, jumpTo, onJumpDone }: { state: App
     onToast(`وقفتك اتحفظت: ${a.surahName} آية ${a.numberInSurah} · صفحة ${a.page}`);
   };
 
+  const pageWidth = useMemo(() => {
+    const base = Math.min(Math.max(vw - 32, 300), 720);
+    const scale = (state.settings.quranFont ?? 26) / 26;
+    return Math.round(Math.min(1200, Math.max(320, base * scale)));
+  }, [vw, state.settings.quranFont]);
+
+  const goToAyah = async (s: number, a: number) => {
+    const target = await pageOfAyah(s, a);
+    if (target) {
+      void openPage(target);
+      return;
+    }
+    const fallback = (SURAHS as { n: number; from: number }[]).find((x) => x.n === s);
+    if (fallback) {
+      onToast('مش لاقي الآية بالتحديد من غير نت — فتحت أول صفحة السورة');
+      void openPage(fallback.from);
+      return;
+    }
+    onToast('مش لاقي الآية دي');
+  };
+
+  const markAyah = async (s: number, a: number, page: number) => {
+    await saveQuran({
+      surah: s,
+      ayah: a,
+      page,
+      juz: juzOfPage(page),
+      surahName: (SURAHS as { n: number; name: string }[]).find((x) => x.n === s)?.name ?? `سورة ${s}`,
+      readPages: state.settings.quran?.readPages ?? 0,
+      updatedAt: new Date().toISOString()
+    });
+    onToast('وقفتك اتحفظت');
+  };
+
   if (pageNo !== null) {
     const surahList = page?.surahs ?? [];
     // لو الصفحة فيها سورة واحدة، اسمها مكتوب جوه الصفحة نفسها — مش محتاجينه مرتين
@@ -158,9 +193,7 @@ export function QuranScreen({ state, onToast, jumpTo, onJumpDone }: { state: App
               if (e.key !== 'Enter') return;
               const m = jump.match(/^\s*(\d{1,3})\s*[:\s]\s*(\d{1,3})\s*$/);
               if (!m) return onToast('اكتبها كده: 18:10');
-              const target = pageOfAyah(Number(m[1]), Number(m[2]));
-              if (!target) return onToast('مش لاقي الآية دي');
-              void openPage(target);
+              void goToAyah(Number(m[1]), Number(m[2]));
             }}
           />
           <button
@@ -169,9 +202,7 @@ export function QuranScreen({ state, onToast, jumpTo, onJumpDone }: { state: App
             onClick={() => {
               const m = jump.match(/^\s*(\d{1,3})\s*[:\s]\s*(\d{1,3})\s*$/);
               if (!m) return onToast('اكتبها كده: 18:10');
-              const target = pageOfAyah(Number(m[1]), Number(m[2]));
-              if (!target) return onToast('مش لاقي الآية دي');
-              void openPage(target);
+              void goToAyah(Number(m[1]), Number(m[2]));
             }}
           >
             روح
@@ -217,12 +248,7 @@ export function QuranScreen({ state, onToast, jumpTo, onJumpDone }: { state: App
               void openPage(dx < 0 ? pageNo + 1 : pageNo - 1);
             }}
           >
-            <MushafSheet
-              pageNo={pageNo}
-              pageWidth={Math.max(300, Math.min(vw - 40, 720))}
-              zoom={zoom}
-              onAyah={() => onToast('وقفتك اتحفظت')}
-            />
+            <MushafImagePage pageNo={pageNo} width={pageWidth} onAyah={(sura, ayah) => void markAyah(sura, ayah, pageNo)} />
           </div>
         ) : null}
 

@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { hasNotifyDiag, notifyStatus, notifyTest, openNotifySettings, type NotifyStatus } from './lib/notifyDiag';
+import { cachedPageCount, downloadAllPages, MUSHAF_ALL_BYTES, MUSHAF_TOTAL_PAGES } from './lib/mushafPages';
+import { toArabicDigits } from './lib/quran';
 import {
   archiveHabit, bumpEntry, createHabit, deleteHabit, entryValue, exportData, importData,
   initStore, moveHabit, resetEverything, setEntryValue, toggleEntry, updateHabit, updateSettings,
@@ -726,6 +728,69 @@ function NotifyDiagCard({ onToast }: { onToast: (m: string) => void }) {
   );
 }
 
+function MushafOfflineCard({ onToast }: { onToast: (m: string) => void }) {
+  const [cached, setCached] = useState<number | null>(null);
+  const [prog, setProg] = useState<{ done: number; total: number; bytes: number } | null>(null);
+  const [running, setRunning] = useState(false);
+  const stop = useRef(false);
+
+  const refresh = () => {
+    cachedPageCount()
+      .then(setCached)
+      .catch(() => setCached(0));
+  };
+
+  useEffect(() => {
+    refresh();
+  }, []);
+
+  const start = async () => {
+    if (running) {
+      stop.current = true;
+      return;
+    }
+    setRunning(true);
+    stop.current = false;
+    try {
+      const out = await downloadAllPages((p) => setProg(p), () => stop.current);
+      onToast(`اتحفظ ${toArabicDigits(out.done)} صفحة على الجهاز`);
+    } catch {
+      onToast('التنزيل وقف في النص — جرّب تاني');
+    } finally {
+      setRunning(false);
+      refresh();
+    }
+  };
+
+  const pct = prog ? Math.round((prog.done / prog.total) * 100) : 0;
+  const mb = Math.round(MUSHAF_ALL_BYTES / (1024 * 1024));
+
+  return (
+    <section className="section">
+      <div className="panel">
+        <div className="panel-head">
+          <h2 className="panel-title">المصحف أوفلاين</h2>
+          <span className="panel-note num">{cached === null ? '—' : `${toArabicDigits(cached)} من ${toArabicDigits(MUSHAF_TOTAL_PAGES)}`}</span>
+        </div>
+        <p className="hint">كل صفحة بتفتحها بتتحفظ لوحدها. تنزيل الـ٦٠٤ صفحة كلها بياخد حوالي {toArabicDigits(mb)} ميجا على جهازك.</p>
+        {prog ? (
+          <div style={{ margin: '10px 0' }}>
+            <div style={{ height: 6, borderRadius: 999, background: 'color-mix(in srgb, var(--ink) 12%, transparent)', overflow: 'hidden' }}>
+              <div style={{ height: '100%', width: `${pct}%`, background: 'var(--brand)', transition: 'width 160ms linear' }} />
+            </div>
+            <div className="hint num mt-3">
+              {toArabicDigits(prog.done)} من {toArabicDigits(prog.total)} · {pct}%
+            </div>
+          </div>
+        ) : null}
+        <button className="btn btn-ghost btn-block mt-3" onClick={() => void start()}>
+          {running ? 'وقّف التنزيل' : 'نزّل كل الصفحات'}
+        </button>
+      </div>
+    </section>
+  );
+}
+
 function SettingsScreen({ state, onToast, onReset }: { state: AppState; onToast: (m: string) => void; onReset: () => void }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [nameDraft, setNameDraft] = useState(state.settings.name);
@@ -763,6 +828,8 @@ function SettingsScreen({ state, onToast, onReset }: { state: AppState; onToast:
       <AccountSection state={state} onToast={onToast} />
 
       <NotifyDiagCard onToast={onToast} />
+
+      <MushafOfflineCard onToast={onToast} />
 
       <section className="section">
         <div className="panel">

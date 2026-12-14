@@ -42,6 +42,26 @@ export default defineConfig({
             urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
             handler: 'CacheFirst',
             options: { cacheName: 'google-fonts-webfonts', expiration: { maxEntries: 20, maxAgeSeconds: 31536000 } }
+          },
+          {
+            // صفحات المصحف نفسها: بتتحفظ أول ما تفتح، وبيفضل يقراها أوفلاين
+            urlPattern: /^https:\/\/github\.com\/bdsanxz\/quran-images-registry\/releases\/download\/qcf-v2-1\.0\.0\/.*\.webp$/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'mushaf-pages-v1',
+              expiration: { maxEntries: 700 },
+              cacheableResponse: { statuses: [0, 200] }
+            }
+          },
+          {
+            // صناديق الكلمات والآيات لكل صفحة
+            urlPattern: /^https:\/\/cdn\.jsdelivr\.net\/gh\/bdsanxz\/quran-images-registry@main\/editions\/qcf-v2\/boxes\/.*\.json$/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'mushaf-boxes-v1',
+              expiration: { maxEntries: 700 },
+              cacheableResponse: { statuses: [0, 200] }
+            }
           }
         ]
       }

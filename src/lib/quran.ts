@@ -66,6 +66,29 @@ export function surahName(list: SurahMeta[], n: number): string {
 
 export const TOTAL_PAGES = 604;
 
+const JUZ_STARTS = [1, 22, 42, 62, 82, 102, 121, 142, 162, 182, 201, 222, 242, 262, 282, 302, 322, 342, 362, 382, 402, 422, 442, 462, 482, 502, 522, 542, 562, 582];
+
+/** الجزء من رقم الصفحة — بيفيد لما نفتح آية من غير نت. */
+export function juzOfPage(page: number): number {
+  let juz = 1;
+  for (let i = 0; i < JUZ_STARTS.length; i++) if (page >= JUZ_STARTS[i]) juz = i + 1;
+  return juz;
+}
+
+/** صفحة أي آية — بنسأل الـAPI، ولو مفيش نت بنرجع لأول صفحة السورة. */
+export async function pageOfAyah(surah: number, ayah: number): Promise<number | null> {
+  try {
+    const res = await fetch(`https://api.quran.com/api/v4/verses/by_key/${surah}:${ayah}?fields=page_number`);
+    if (res.ok) {
+      const json = (await res.json()) as { verse?: { page_number?: number } };
+      if (json.verse?.page_number) return json.verse.page_number;
+    }
+  } catch {
+    /* أوفلاين */
+  }
+  return null;
+}
+
 export interface PageAyah {
   surah: number;
   surahName: string;
