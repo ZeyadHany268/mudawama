@@ -71,9 +71,11 @@ export function MushafReader({
   const zoom = prefs.zoom;
   // لابتوب: الصفحة بتملا الطول. موبايل: بتملا العرض (وبتتزحلق لتحت لو أطول من الشاشة).
   // الاتنين بنفس نسبة المصحف، ومفيش قص لأي كلمة.
+  // بنسيب فراغ فوق وتحت بمقدار الأدوات العايمة، عشان أول وآخر سطر ميختفوش تحتها
+  const availH = Math.max(240, box.h - 108);
   const pageMaxW = box.w
     ? wide
-      ? Math.min(box.w, Math.max(240, box.h) * RATIO) * zoom
+      ? Math.min(box.w, availH * RATIO) * zoom
       : box.w * zoom
     : 0;
   const pageMaxH = pageMaxW / RATIO;
