@@ -36,7 +36,7 @@ export function MushafImagePage({
 
   return (
     <div className="mfp" style={{ width, height }}>
-      <div className="mfp-ink" style={{ WebkitMaskImage: `url("${url}")`, maskImage: `url("${url}")` }} aria-hidden="true" />
+      <img className="mfp-img" src={url} alt={`صفحة ${pageNo} من المصحف`} loading="lazy" decoding="async" />
       {boxes ? (
         <svg className="mfp-hit" viewBox={`0 0 ${MUSHAF_PAGE_W} ${MUSHAF_PAGE_H}`} preserveAspectRatio="none">
           {boxes.ayahs.map((a) => {

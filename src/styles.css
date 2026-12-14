@@ -2025,16 +2025,15 @@ textarea.input {
   overflow: hidden;
 }
 
-.mfp-ink {
+.mfp-img {
   position: absolute;
   inset: 0;
-  background-color: var(--mushaf-ink, #f2ead8);
-  -webkit-mask-size: 100% 100%;
-  mask-size: 100% 100%;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  -webkit-mask-position: center;
-  mask-position: center;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
 }
 
 .mfp-hit {
@@ -2071,10 +2070,7 @@ textarea.input {
   pointer-events: none;
 }
 
-[data-theme='dark'] .mfp {
-  --mushaf-ink: #f3ecdb;
-}
-
-[data-theme='light'] .mfp {
-  --mushaf-ink: #16181a;
+/* الحبر أسود على خلفية شفافة، فبنقلبه في الثيم الغامق */
+[data-theme='dark'] .mfp-img {
+  filter: invert(1) sepia(0.16) brightness(1.02);
 }
