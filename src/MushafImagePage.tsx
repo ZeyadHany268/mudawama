@@ -9,11 +9,15 @@ const NAMES: Record<string, string> = Object.fromEntries(
 
 export function MushafImagePage({
   pageNo,
-  width,
+  maxWidth,
+  maxHeight,
+  tone,
   onAyah
 }: {
   pageNo: number;
-  width: number;
+  maxWidth: number;
+  maxHeight: number;
+  tone: 'beige' | 'dark';
   onAyah?: (sura: number, ayah: number) => void;
 }) {
   const [boxes, setBoxes] = useState<PageBoxes | null>(null);
@@ -32,11 +36,14 @@ export function MushafImagePage({
   }, [pageNo]);
 
   const url = useMemo(() => pageImageUrl(pageNo), [pageNo]);
-  const height = Math.round((width * MUSHAF_PAGE_H) / MUSHAF_PAGE_W);
+  // الصفحة بتتملا لأقصى حد ممكن من غير ما تتقص: بنحسب المقياس من العرض والطول المتاحين
+  const scale = Math.max(0.1, Math.min(maxWidth / MUSHAF_PAGE_W, maxHeight / MUSHAF_PAGE_H));
+  const width = Math.round(MUSHAF_PAGE_W * scale);
+  const height = Math.round(MUSHAF_PAGE_H * scale);
 
   return (
-    <div className="mfp" style={{ width, height }}>
-      <img className="mfp-img" src={url} alt={`صفحة ${pageNo} من المصحف`} loading="lazy" decoding="async" />
+    <div className={`mfp mfp--${tone}`} style={{ width, height }}>
+      <img className="mfp-img" src={url} alt={`صفحة ${pageNo} من المصحف`} decoding="async" />
       {boxes ? (
         <svg className="mfp-hit" viewBox={`0 0 ${MUSHAF_PAGE_W} ${MUSHAF_PAGE_H}`} preserveAspectRatio="none">
           {boxes.ayahs.map((a) => {

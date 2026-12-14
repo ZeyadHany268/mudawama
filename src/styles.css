@@ -2013,16 +2013,34 @@ textarea.input {
   justify-content: center;
 }
 
+.mfr {
+  position: relative;
+}
+
+.mfr-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
 .mfp {
   position: relative;
   flex: none;
-  border-radius: 14px;
-  background:
-    radial-gradient(120% 60% at 50% 0%, color-mix(in srgb, var(--brand) 6%, transparent), transparent 70%),
-    color-mix(in srgb, var(--surface) 92%, transparent);
-  border: 1px solid color-mix(in srgb, var(--gold) 26%, transparent);
-  box-shadow: var(--shadow);
+  border-radius: 12px;
   overflow: hidden;
+  box-shadow: var(--shadow);
+  transition: background-color 160ms ease;
+}
+
+.mfp--beige {
+  background: #f3e7c9;
+  border: 1px solid color-mix(in srgb, var(--gold) 40%, transparent);
+}
+
+.mfp--dark {
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  border: 1px solid color-mix(in srgb, var(--gold) 22%, transparent);
 }
 
 .mfp-img {
@@ -2034,6 +2052,11 @@ textarea.input {
   display: block;
   user-select: none;
   -webkit-user-drag: none;
+}
+
+/* الحبر أسود على خلفية شفافة: بنقلبه في الوضع الغامق */
+.mfp--dark .mfp-img {
+  filter: invert(1) sepia(0.14) brightness(1.02);
 }
 
 .mfp-hit {
@@ -2051,26 +2074,95 @@ textarea.input {
 }
 
 .mfp-ayah:hover {
-  fill: color-mix(in srgb, var(--gold) 10%, transparent);
+  fill: color-mix(in srgb, var(--gold) 14%, transparent);
 }
 
 .mfp-ayah.is-on {
-  fill: color-mix(in srgb, var(--brand) 22%, transparent);
-  stroke: color-mix(in srgb, var(--brand) 65%, transparent);
+  fill: color-mix(in srgb, var(--brand) 26%, transparent);
+  stroke: color-mix(in srgb, var(--brand) 70%, transparent);
   stroke-width: 3;
 }
 
 .mfp-no {
   position: absolute;
   inset-inline: 0;
-  bottom: 6px;
+  bottom: 4px;
   text-align: center;
-  font-size: 12px;
-  color: color-mix(in srgb, var(--gold) 70%, transparent);
+  font-size: 11px;
+  color: color-mix(in srgb, var(--gold) 55%, transparent);
   pointer-events: none;
 }
 
-/* الحبر أسود على خلفية شفافة، فبنقلبه في الثيم الغامق */
-[data-theme='dark'] .mfp-img {
-  filter: invert(1) sepia(0.16) brightness(1.02);
+.mfp--beige .mfp-no {
+  color: rgba(120, 90, 40, 0.6);
+}
+
+.mfr-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-3);
+  margin-top: var(--s-2);
+}
+
+.mfr-gear {
+  position: fixed;
+  inset-inline-start: 16px;
+  bottom: calc(96px + env(safe-area-inset-bottom));
+  z-index: 40;
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--brand) 40%, transparent);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  color: var(--brand-ink);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: var(--shadow);
+}
+
+.mfr-sheet-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: var(--s-3);
+}
+
+.mfr-sheet {
+  width: 100%;
+  max-width: 420px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: var(--s-4);
+  box-shadow: var(--shadow);
+  animation: mfr-rise 160ms ease;
+}
+
+@keyframes mfr-rise {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+}
+
+.mfr-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--s-3);
+  font-weight: 600;
+}
+
+.mfr-zoom {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
 }

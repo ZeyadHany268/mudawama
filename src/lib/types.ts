@@ -66,6 +66,8 @@ export interface Settings {
   khatma?: { days: number; start: string } | null;
   quranView?: 'mushaf' | 'plain';
   quranPage?: number;
+  quranPageTone?: 'beige' | 'dark';
+  quranZoom?: number;
 }
 
 export const KINDS: { id: HabitKind; label: string }[] = [

@@ -25,6 +25,8 @@ export const DEFAULT_SETTINGS: Settings = {
   quranFont: 26,
   quranView: 'mushaf',
   quranPage: 1,
+  quranPageTone: 'beige' as const,
+  quranZoom: 1,
   khatma: null
 };
 

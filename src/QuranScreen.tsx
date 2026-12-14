@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { juzOfPage, mushafPage, normalizeArabic, pageOfAyah, surah, surahList, TOTAL_PAGES, toArabicDigits, type MushafPage, type PageAyah, type SurahMeta } from './lib/quran';
 import { MushafPageView } from './MushafPageView';
-import { MushafImagePage } from './MushafImagePage';
+import { MushafReader } from './MushafReader';
 import { MUSHAF_TOTAL_PAGES } from './lib/mushafPages';
 import SURAHS from './data/surahs.json';
 import { updateSettings } from './lib/store';
@@ -26,7 +26,6 @@ export function QuranScreen({ state, onToast, jumpTo, onJumpDone }: { state: App
 
   // أقصى حجم بيسمح بيه عرض الصفحة: ٤٠ على التابلت واللابتوب، وأقل على الموبايل
   const maxFont = Math.max(20, Math.min(40, Math.floor((Math.min(vw, 900) - 96) / 10)));
-  const touchX = useRef<number | null>(null);
   // الصفحة بتتكبر كلها مع بعض: العرض ٢٤em، فالخط بيتحسب من عرض الشاشة × تكبير المستخدم
   const [loading, setLoading] = useState(false);
   const [query, setQuery] = useState('');
@@ -117,12 +116,6 @@ export function QuranScreen({ state, onToast, jumpTo, onJumpDone }: { state: App
     onToast(`وقفتك اتحفظت: ${a.surahName} آية ${a.numberInSurah} · صفحة ${a.page}`);
   };
 
-  const pageWidth = useMemo(() => {
-    const base = Math.min(Math.max(vw - 32, 300), 720);
-    const scale = (state.settings.quranFont ?? 26) / 26;
-    return Math.round(Math.min(1200, Math.max(320, base * scale)));
-  }, [vw, state.settings.quranFont]);
-
   const goToAyah = async (s: number, a: number) => {
     const target = await pageOfAyah(s, a);
     if (target) {
@@ -181,75 +174,75 @@ export function QuranScreen({ state, onToast, jumpTo, onJumpDone }: { state: App
         {pageError ? <div className="callout" data-tone="warn"><span>{pageError}</span></div> : null}
         {loading ? <p className="hint">بجيب الصفحة…</p> : null}
 
-        <div className="reader-controls" style={{ gap: 'var(--s-2)' }}>
-          <input
-            className="input"
-            style={{ maxWidth: 150 }}
-            placeholder="سورة:آية"
-            inputMode="numeric"
-            value={jump}
-            onChange={(e) => setJump(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key !== 'Enter') return;
-              const m = jump.match(/^\s*(\d{1,3})\s*[:\s]\s*(\d{1,3})\s*$/);
-              if (!m) return onToast('اكتبها كده: 18:10');
-              void goToAyah(Number(m[1]), Number(m[2]));
-            }}
-          />
-          <button
-            className="btn btn-ghost btn-sm"
-            type="button"
-            onClick={() => {
-              const m = jump.match(/^\s*(\d{1,3})\s*[:\s]\s*(\d{1,3})\s*$/);
-              if (!m) return onToast('اكتبها كده: 18:10');
-              void goToAyah(Number(m[1]), Number(m[2]));
-            }}
-          >
-            روح
-          </button>
-        </div>
+        {view === 'plain' ? (
+          <>
+          <div className="reader-controls" style={{ gap: 'var(--s-2)' }}>
+            <input
+              className="input"
+              style={{ maxWidth: 150 }}
+              placeholder="سورة:آية"
+              inputMode="numeric"
+              value={jump}
+              onChange={(e) => setJump(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter') return;
+                const m = jump.match(/^\s*(\d{1,3})\s*[:\s]\s*(\d{1,3})\s*$/);
+                if (!m) return onToast('اكتبها كده: 18:10');
+                void goToAyah(Number(m[1]), Number(m[2]));
+              }}
+            />
+            <button
+              className="btn btn-ghost btn-sm"
+              type="button"
+              onClick={() => {
+                const m = jump.match(/^\s*(\d{1,3})\s*[:\s]\s*(\d{1,3})\s*$/);
+                if (!m) return onToast('اكتبها كده: 18:10');
+                void goToAyah(Number(m[1]), Number(m[2]));
+              }}
+            >
+              روح
+            </button>
+          </div>
 
-        <div className="reader-controls">
-          <span className="hint">حجم الخط</span>
-          <button
-            className="icon-btn"
-            type="button"
-            aria-label="تصغير الخط"
-            disabled={(state.settings.quranFont ?? 26) <= 20}
-            onClick={() => void updateSettings({ quranFont: Math.max(20, (state.settings.quranFont ?? 26) - 2) })}
-          >
-            <span style={{ fontSize: 12 }}>أ−</span>
-          </button>
-          <span className="hint num">{state.settings.quranFont ?? 26}</span>
-          <button
-            className="icon-btn"
-            type="button"
-            aria-label="تكبير الخط"
-            disabled={(state.settings.quranFont ?? 26) >= maxFont}
-            onClick={() => void updateSettings({ quranFont: Math.min(maxFont, (state.settings.quranFont ?? 26) + 2) })}
-          >
-            <span style={{ fontSize: 16 }}>أ+</span>
-          </button>
-        </div>
+          <div className="reader-controls">
+            <span className="hint">حجم الخط</span>
+            <button
+              className="icon-btn"
+              type="button"
+              aria-label="تصغير الخط"
+              disabled={(state.settings.quranFont ?? 26) <= 20}
+              onClick={() => void updateSettings({ quranFont: Math.max(20, (state.settings.quranFont ?? 26) - 2) })}
+            >
+              <span style={{ fontSize: 12 }}>أ−</span>
+            </button>
+            <span className="hint num">{state.settings.quranFont ?? 26}</span>
+            <button
+              className="icon-btn"
+              type="button"
+              aria-label="تكبير الخط"
+              disabled={(state.settings.quranFont ?? 26) >= maxFont}
+              onClick={() => void updateSettings({ quranFont: Math.min(maxFont, (state.settings.quranFont ?? 26) + 2) })}
+            >
+              <span style={{ fontSize: 16 }}>أ+</span>
+            </button>
+          </div>
+          </>
+        ) : null}
 
         {view === 'mushaf' && pageNo !== null ? (
-          <div
-            className="mf-wrap"
-            onTouchStart={(e) => {
-              touchX.current = e.touches[0]?.clientX ?? null;
-            }}
-            onTouchEnd={(e) => {
-              const start = touchX.current;
-              const end = e.changedTouches[0]?.clientX ?? null;
-              touchX.current = null;
-              if (start === null || end === null) return;
-              const dx = end - start;
-              if (Math.abs(dx) < 55) return;
-              void openPage(dx < 0 ? pageNo + 1 : pageNo - 1);
-            }}
-          >
-            <MushafImagePage pageNo={pageNo} width={pageWidth} onAyah={(sura, ayah) => void markAyah(sura, ayah, pageNo)} />
-          </div>
+          <MushafReader
+            pageNo={pageNo}
+            onPage={(n) => void openPage(n)}
+            onAyah={(sura, ayah, page) => void markAyah(sura, ayah, page)}
+            prefs={{ tone: state.settings.quranPageTone ?? 'beige', zoom: state.settings.quranZoom ?? 1 }}
+            onPrefs={(patch) =>
+              void updateSettings({
+                ...(patch.tone ? { quranPageTone: patch.tone } : {}),
+                ...(patch.zoom ? { quranZoom: patch.zoom } : {})
+              })
+            }
+            onToast={onToast}
+          />
         ) : null}
 
         {view === 'plain' && page ? (

@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
-import { mushafPage, TOTAL_PAGES, toArabicDigits, type MushafPage } from './lib/quran';
-import { MushafPageView } from './MushafPageView';
-import { saveQuran, type AppState } from './lib/store';
+import { useState } from 'react';
+import { juzOfPage, TOTAL_PAGES, toArabicDigits } from './lib/quran';
+import { MushafReader } from './MushafReader';
+import { updateSettings, saveQuran, type AppState } from './lib/store';
 
 const PER_TURN = 4;
 
@@ -13,40 +13,22 @@ export function WirdPage({ state, onBack, onDone }: {
   const read = state.settings.quran?.readPages ?? 0;
   const start = Math.min(TOTAL_PAGES, read + 1);
   const end = Math.min(TOTAL_PAGES, read + PER_TURN);
-  const [pages, setPages] = useState<MushafPage[] | null>(null);
-  const [error, setError] = useState('');
+  const [pageNo, setPageNo] = useState(start);
   const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    let alive = true;
-    setPages(null);
-    setError('');
-    const wanted: number[] = [];
-    for (let n = start; n <= end; n++) wanted.push(n);
-    Promise.all(wanted.map((n) => mushafPage(n)))
-      .then((list) => alive && setPages(list))
-      .catch(() => alive && setError('مش قادر أجيب الصفحات دلوقتي. محتاج نت.'));
-    return () => {
-      alive = false;
-    };
-  }, [start, end]);
+  const [toast, setToast] = useState('');
 
   const finish = async () => {
     if (saving) return;
     setSaving(true);
-    const last = pages?.[pages.length - 1];
-    const lastAyah = last?.ayahs[last.ayahs.length - 1];
-    if (lastAyah) {
-      await saveQuran({
-        surah: lastAyah.surah,
-        ayah: lastAyah.numberInSurah,
-        page: lastAyah.page,
-        juz: lastAyah.juz,
-        surahName: lastAyah.surahName,
-        readPages: end,
-        updatedAt: new Date().toISOString()
-      });
-    }
+    await saveQuran({
+      surah: state.settings.quran?.surah ?? 1,
+      ayah: state.settings.quran?.ayah ?? 1,
+      page: pageNo,
+      juz: juzOfPage(pageNo),
+      surahName: state.settings.quran?.surahName ?? 'الفاتحة',
+      readPages: end,
+      updatedAt: new Date().toISOString()
+    });
     onDone(end);
   };
 
@@ -70,25 +52,29 @@ export function WirdPage({ state, onBack, onDone }: {
         <span style={{ width: `${Math.round((read / TOTAL_PAGES) * 100)}%` }} />
       </div>
 
-      {error ? <div className="callout" data-tone="warn"><span>{error}</span></div> : null}
-      {!pages && !error ? <p className="hint">بجيب الورد…</p> : null}
+      {toast ? <div className="callout"><span>{toast}</span></div> : null}
 
-      {pages?.map((p) => (
-        <section key={p.number} className="wird-page">
-          <div className="wird-page-head">
-            <span>صفحة {toArabicDigits(p.number)}</span>
-            <span className="hint">{p.surahs.map((s) => s.name).join(' · ')}</span>
-          </div>
-          <MushafPageView page={p} />
-        </section>
-      ))}
+      <MushafReader
+        pageNo={pageNo}
+        onPage={setPageNo}
+        onAyah={() => setToast('وقفتك اتحفظت')}
+        prefs={{ tone: state.settings.quranPageTone ?? 'beige', zoom: state.settings.quranZoom ?? 1 }}
+        onPrefs={(patch) =>
+          void updateSettings({
+            ...(patch.tone ? { quranPageTone: patch.tone } : {}),
+            ...(patch.zoom ? { quranZoom: patch.zoom } : {})
+          })
+        }
+        onToast={setToast}
+        bottomGap={140}
+      />
 
       <p className="hint mt-4">
         الورد بيتحرك بعدد الصفحات اللي خلصتها، مش بالتاريخ. لو فاتك يوم، مبتتخطاش حاجة — بتكمل من الصفحة اللي وقفت عندها.
       </p>
 
       <div className="adhkar-bar">
-        <button className="btn btn-primary btn-block" onClick={() => void finish()} disabled={!pages || saving || allRead}>
+        <button className="btn btn-primary btn-block" onClick={() => void finish()} disabled={saving || allRead}>
           {allRead ? 'خلصت المصحف' : `تم — قرأت صفحات ${toArabicDigits(start)}–${toArabicDigits(end)}`}
         </button>
       </div>
