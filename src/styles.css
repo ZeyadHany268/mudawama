@@ -2626,6 +2626,7 @@ textarea.input {
 .btn-inline {
   display: inline-flex;
   width: auto;
+  justify-self: start;
   align-self: flex-start;
   padding-inline: var(--s-8);
   min-height: 44px;
