@@ -2631,26 +2631,44 @@ textarea.input {
 }
 
 /* ============================================================
-   اللحظة المميزة: الحلقة بتنوّر بقدر اليوم
-   مش توهّج عشوائي — النور مربوط بنسبة الإنجاز نفسها.
+   اللحظة المميزة في التطبيق: لحظة ما اليوم يكمّل
+   الحلقة بتنوّر بقدر التقدّم، ولما اليوم يخلص بيمرّ لمعة ضوء
+   واحدة على الكارت وبعدها يسكت. مرة واحدة في اليوم، مش حركة دايمة.
    ============================================================ */
-.hero { position: relative; }
-
-.ring::before {
-  content: '';
-  position: absolute;
-  inset: -18%;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--brand) calc(var(--done, 0) * 0.55%), transparent), transparent 72%);
-  pointer-events: none;
-  transition: background 700ms ease;
-}
+.hero { position: relative; overflow: hidden; }
 
 .ring circle:last-of-type {
-  filter:
-    drop-shadow(0 0 5px color-mix(in srgb, var(--brand) calc(var(--done, 0) * 0.9%), transparent))
-    drop-shadow(0 0 16px color-mix(in srgb, var(--brand) calc(var(--done, 0) * 0.5%), transparent));
-  transition: filter 700ms ease;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--brand) calc(var(--done, 0) * 0.55%), transparent));
+  transition: filter 600ms ease;
 }
 
-.hero[data-complete='true'] .ring::before { inset: -26%; }
+.hero[data-complete='true'] {
+  border-color: color-mix(in srgb, var(--brand) 32%, var(--line));
+}
+
+.hero[data-complete='true'] .ring circle:last-of-type {
+  filter:
+    drop-shadow(0 0 5px color-mix(in srgb, var(--brand) 65%, transparent))
+    drop-shadow(0 0 18px color-mix(in srgb, var(--brand) 40%, transparent));
+}
+
+.hero[data-complete='true']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg,
+    transparent 34%,
+    color-mix(in srgb, var(--brand) 20%, transparent) 50%,
+    transparent 66%);
+  transform: translateX(-120%);
+  animation: hero-sweep 1.8s cubic-bezier(0.2, 0.7, 0.2, 1) 1 both;
+}
+
+@keyframes hero-sweep {
+  to { transform: translateX(120%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero[data-complete='true']::after { animation: none; opacity: 0; }
+}
