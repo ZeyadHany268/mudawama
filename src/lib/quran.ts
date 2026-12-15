@@ -132,7 +132,7 @@ export function mushafPage(n: number): Promise<MushafPage> {
   });
 }
 
-export function toArabicDigits(n: number): string {
+export function toArabicDigits(n: number | string): string {
   const map = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
   return String(n).split('').map((d) => map[Number(d)] ?? d).join('');
 }

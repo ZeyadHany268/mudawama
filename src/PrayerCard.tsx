@@ -3,6 +3,7 @@ import { countdown, nextPrayer, PRAYERS, timingsFor, toDateIn, type DayTimes } f
 import { todayKey } from './lib/dates';
 import { updateSettings, type AppState } from './lib/store';
 import { Glyph } from './Glyph';
+import { toArabicDigits } from './lib/quran';
 
 const CITIES = [
   { name: 'القاهرة', lat: 30.0444, lon: 31.2357 },
@@ -120,10 +121,10 @@ export function PrayerCard({ state, onToast }: { state: AppState; onToast: (m: s
           ) : next ? (
             <>
               <div className="prayer-next">
-                {next.label} <span className="num">{data?.times[next.key]}</span>
+                {next.label} <span className="num">{toArabicDigits(data?.times[next.key] ?? '')}</span>
                 {next.isTomorrow ? <span className="prayer-sub"> · بكرة</span> : null}
               </div>
-              <div className="prayer-sub">فاضل <span className="num">{countdown(next.at.getTime() - now)}</span> · {city}</div>
+              <div className="prayer-sub">فاضل <span className="num">{toArabicDigits(countdown(next.at.getTime() - now))}</span> · {city}</div>
             </>
           ) : (
             <div className="prayer-next">بجيب المواقيت…</div>
@@ -140,7 +141,7 @@ export function PrayerCard({ state, onToast }: { state: AppState; onToast: (m: s
             {PRAYERS.map((p) => (
               <div className="prayer-time" key={p.key} data-next={next?.key === p.key}>
                 <span>{p.label}</span>
-                <b className="num">{data?.times[p.key] ?? '—'}</b>
+                <b className="num">{data?.times[p.key] ? toArabicDigits(data.times[p.key]) : '—'}</b>
               </div>
             ))}
           </div>

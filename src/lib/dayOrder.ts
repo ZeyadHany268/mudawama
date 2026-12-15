@@ -1,5 +1,6 @@
 import type { Habit } from './types';
 import type { DayTimes } from './prayer';
+import { toArabicDigits } from './quran';;
 
 // ترتيب اليوم بالساعة: الفجر، أذكار الصباح، الورد، الظهر، العصر، أذكار المساء، المغرب، العشاء.
 // المواقيت الحقيقية بتتاخد من aladhan لو موجودة، وإلا بنستخدم وقت تقريبي.
@@ -51,5 +52,5 @@ export function fmtClock(min: number): string {
   const m = min % 60;
   const suffix = h24 < 12 ? 'ص' : 'م';
   const h = h24 % 12 === 0 ? 12 : h24 % 12;
-  return `${h}:${String(m).padStart(2, '0')} ${suffix}`;
+  return toArabicDigits(`${h}:${String(m).padStart(2, '0')} ${suffix}`);
 }

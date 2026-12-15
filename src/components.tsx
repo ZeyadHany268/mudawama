@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import type { DayStat } from './lib/stats';
+import { toArabicDigits } from './lib/quran';
 
 export function Ring({ pct, done, total }: { pct: number; done: number; total: number }) {
   const complete = pct >= 1;
@@ -30,9 +31,9 @@ export function Ring({ pct, done, total }: { pct: number; done: number; total: n
       </svg>
       <div className="ring-label">
         <div>
-          <div className="ring-pct num">{Math.round(pct * 100)}%</div>
+          <div className="ring-pct num">{toArabicDigits(Math.round(pct * 100))}٪</div>
           <div className="ring-frac num">
-            {done} من {total}
+            {toArabicDigits(done)} من {toArabicDigits(total)}
           </div>
         </div>
       </div>

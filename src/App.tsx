@@ -105,12 +105,12 @@ function HabitRow({ habit, at, state, onToggle, onBump, onOpen, onQuickOpen }: {
             {habit.kind === 'quran' ? (
               <>
                 <i className="dot-sep" />
-                <span className="num">قرأت {state.settings.quran?.readPages ?? 0} من 604</span>
+                <span className="num">قرأت {toArabicDigits(state.settings.quran?.readPages ?? 0)} من ٦٠٤</span>
               </>
             ) : habit.target > 1 ? (
               <>
                 <i className="dot-sep" />
-                <span className="num">{value}/{target}</span>
+                <span className="num">{toArabicDigits(value)}/{toArabicDigits(target)}</span>
               </>
             ) : null}
           </span>
@@ -177,14 +177,14 @@ function TodayScreen({ state, onToggle, onBump, onOpen, onAdd, onAccount, onQuic
         <Ring pct={stat.pct} done={stat.done} total={stat.total} />
         <div className="hero-copy">
           <div className="hero-title">
-            {allDone ? 'اليوم كامل ✓' : `فاضل ${stat.total - stat.done} من ${stat.total}`}
+            {allDone ? 'اليوم كامل ✓' : `فاضل ${toArabicDigits(stat.total - stat.done)} من ${toArabicDigits(stat.total)}`}
           </div>
           <div className="hero-sub">
             {allDone ? 'خلّصت كل حاجة النهاردة.' : 'كمّل اللي فاضل، والباقي بيبان في الداشبورد.'}
           </div>
           <div className="hero-chips">
-            <span className="chip chip-brand"><Glyph name="flame" size={13} /> سلسلة {streak.current} يوم</span>
-            <span className="chip chip-gold"><Glyph name="trophy" size={13} /> أطول سلسلة {streak.best}</span>
+            <span className="chip chip-brand"><Glyph name="flame" size={13} /> سلسلة {toArabicDigits(streak.current)} يوم</span>
+            <span className="chip chip-gold"><Glyph name="trophy" size={13} /> أطول سلسلة {toArabicDigits(streak.best)}</span>
           </div>
         </div>
       </div>
@@ -195,7 +195,7 @@ function TodayScreen({ state, onToggle, onBump, onOpen, onAdd, onAccount, onQuic
       <section className="section">
         <div className="section-head">
           <h2 className="section-title">يومك بالترتيب</h2>
-          <span className="section-count num">{`${stat.done} من ${stat.total}`}</span>
+          <span className="section-count num">{`${toArabicDigits(stat.done)} من ${toArabicDigits(stat.total)}`}</span>
         </div>
         <div className="habit-list two">
           {day.map(({ habit, at }) => (
