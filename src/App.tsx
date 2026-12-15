@@ -296,7 +296,7 @@ function InsightsScreen({ state }: { state: AppState }) {
             <>
               <div className="review-grid">
                 <div className="review-item">
-                  <b className="num">{weekDoneDays}</b>
+                  <b className="num">{toArabicDigits(weekDoneDays)}</b>
                   <span>أيام كاملة</span>
                 </div>
                 <div className="review-item">
@@ -507,7 +507,7 @@ function HabitEditor({ habit, onClose, onSaved }: { habit: Habit | null; onClose
         <span className="field-label">الهدف في اليوم</span>
         <div className="seg">
           {[1, 2, 3, 4, 5, 10].map((n) => (
-            <button key={n} type="button" className="num" aria-pressed={target === n} onClick={() => setTarget(n)}>{n}</button>
+            <button key={n} type="button" className="num" aria-pressed={target === n} onClick={() => setTarget(n)}>{toArabicDigits(n)}</button>
           ))}
         </div>
       </div>

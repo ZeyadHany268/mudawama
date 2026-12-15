@@ -1080,7 +1080,10 @@ textarea.input {
   padding: 0;
 }
 
-.swatch[aria-pressed='true'] { border-color: var(--ink); }
+.swatch[aria-pressed='true'] {
+  border-color: var(--bg);
+  box-shadow: 0 0 0 2px var(--ink);
+}
 
 .icon-grid {
   display: grid;
