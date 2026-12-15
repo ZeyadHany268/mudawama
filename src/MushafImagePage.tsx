@@ -5,8 +5,6 @@ import {
   MUSHAF_PAGE_W,
   MUSHAF_TOTAL_PAGES,
   pageImageUrl,
-  pageImageUrlFallback,
-  pageSize,
   type PageBoxes
 } from './lib/mushafPages';
 import { toArabicDigits } from './lib/quran';
@@ -49,8 +47,6 @@ export function MushafImagePage({
   }, [pageNo]);
 
   const url = useMemo(() => pageImageUrl(pageNo), [pageNo]);
-  const fallbackUrl = useMemo(() => pageImageUrlFallback(pageNo), [pageNo]);
-  const size = pageSize(pageNo);
   const pressTimer = useRef<number | null>(null);
   const swallowClick = useRef(false);
   const clearPress = () => {
@@ -76,43 +72,16 @@ export function MushafImagePage({
       for (const img of warm) img.onload = null;
     };
   }, [pageNo]);
-  // العرض كامل على الشاشة، والطول على نسبة الورقة نفسها — مفيش تطويل ولا قص من الكود.
-  // لو الصفحة بقت أطول من المساحة بكام بكسل، بنقصّ من حافة الورق بس (إطار، مش نص).
-  let scale = Math.max(0.05, maxWidth / size.w);
-  const fullH = size.h * scale;
-  const over = fullH - maxHeight;
-  const maxTrim = size.h * 0.02;
-  if (over / scale > maxTrim * 2) {
-    // شاشة قصيرة أوي: بنرجع نحسب بالطول بدل ما ناكل من الورق
-    scale = Math.max(0.05, Math.min(maxWidth / size.w, maxHeight / size.h));
-  }
-  const trim = Math.max(0, Math.min(over > 0 ? over / 2 / scale : 0, maxTrim));
-  const width = Math.round(size.w * scale);
-  const height = Math.min(Math.round(size.h * scale), Math.round(maxHeight));
+  // الصفحة بتتملا لأقصى حد ممكن من غير ما تتقص: بنحسب المقياس من العرض والطول المتاحين
+  const scale = Math.max(0.1, Math.min(maxWidth / MUSHAF_PAGE_W, maxHeight / MUSHAF_PAGE_H));
+  const width = Math.round(MUSHAF_PAGE_W * scale);
+  const height = Math.round(MUSHAF_PAGE_H * scale);
 
   return (
     <div className={`mfp mfp--${tone}`} style={{ width, height }} onContextMenu={(e) => e.preventDefault()}>
-      <img
-        className="mfp-img"
-        src={url}
-        alt={`صفحة ${pageNo} من المصحف`}
-        decoding="async"
-        style={
-          trim
-            ? { width: size.w * scale, height: size.h * scale, left: 0, right: 'auto', top: -trim * scale, bottom: 'auto' }
-            : undefined
-        }
-        onError={(e) => {
-          const img = e.currentTarget;
-          if (img.src !== fallbackUrl) img.src = fallbackUrl;
-        }}
-      />
+      <img className="mfp-img" src={url} alt={`صفحة ${pageNo} من المصحف`} decoding="async" />
       {boxes ? (
-        <svg
-          className="mfp-hit"
-          viewBox={`0 ${(trim / size.h) * MUSHAF_PAGE_H} ${MUSHAF_PAGE_W} ${MUSHAF_PAGE_H * (1 - (2 * trim) / size.h)}`}
-          preserveAspectRatio="none"
-        >
+        <svg className="mfp-hit" viewBox={`0 0 ${MUSHAF_PAGE_W} ${MUSHAF_PAGE_H}`} preserveAspectRatio="none">
           {boxes.ayahs.map((a) => {
             const key = `${a.sura}:${a.ayah}`;
             const on = selected === key;

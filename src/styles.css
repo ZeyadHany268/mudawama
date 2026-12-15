@@ -2223,9 +2223,9 @@ textarea.input {
   -webkit-user-drag: none;
 }
 
-/* الصفحة بقت ورقة مطبوعة بكاملها، فمفيش قلب ألوان — بس تنويرة خفيفة في الوضع الغامق */
+/* الحبر أسود على خلفية شفافة: بنقلبه في الوضع الغامق */
 .mfp--dark .mfp-img {
-  filter: brightness(0.86) contrast(1.02);
+  filter: invert(1) sepia(0.14) brightness(1.02);
 }
 
 .mfp-hit {
@@ -2718,20 +2718,6 @@ textarea.input {
 
   .mfr--full .mfr-stage-inner {
     padding: 0;
-    align-items: flex-start;
-  }
-
-  /* الصفحة بتتوسّط طوليًا لما يكون فيه فراغ، ولو أطول من الشاشة بتبدأ من فوق
-     من غير ما أولها يتقص (auto margin بتعمل الاتنين) */
-  .mfr--full .mfr-stage-inner > * {
-    margin-block: auto;
-  }
-
-  /* الصفحة مفروشة على عرض الشاشة: من غير حافة كارت ولا ظل ولا زوايا */
-  .mfr--full .mfp {
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
   }
 
   /* لما الأدوات تختفي، الصفحة بتاخد الشاشة كلها */

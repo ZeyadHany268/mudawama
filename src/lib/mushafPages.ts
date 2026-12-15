@@ -1,30 +1,19 @@
-// صفحات المصحف كصور جاهزة: طبعة المدينة (KFGQPC، ٦٠٤ صفحة، ١٥ سطر).
-// الصفحة مرسومة على مقاس ورقة مطبوعة نسبة ١:١.٤٩ وحبرها بياخد الورقة كلها،
-// فبتدخل الشاشة كاملة من غير سكرول ومن غير فراغ على الجناب.
-export const MUSHAF_TOTAL_PAGES = 604;
-export const MUSHAF_ALL_BYTES = 198000000;
-
-// صناديق الآيات لسه جاية من qcf-v2، ونفس الـ١٥ سطر في نفس الأماكن،
-// فبنستخدم إحداثياتها ونعايرها على مقاس الصفحة اللي بتتعرض.
+// صفحات المصحف كصور جاهزة من إصدار qcf-v2 (خطوط مجمع الملك فهد، ٦٠٤ صفحة، ١٥ سطر).
+// الصورة حبر أسود على خلفية شفافة، فبنلوّنها بالـmask عشان تناسب الثيم الغامق.
 export const MUSHAF_PAGE_W = 1352;
 export const MUSHAF_PAGE_H = 3270;
+export const MUSHAF_TOTAL_PAGES = 604;
+export const MUSHAF_ALL_BYTES = 172664517;
 
-const IMAGES = 'https://cdn.jsdelivr.net/gh/QuranHub/quran-pages-images@master/kfgqpc/hafs-wasat';
-const IMAGES_FALLBACK = 'https://raw.githubusercontent.com/QuranHub/quran-pages-images/master/kfgqpc/hafs-wasat';
+const RELEASE = 'https://github.com/bdsanxz/quran-images-registry/releases/download/qcf-v2-1.0.0';
 const BOXES = 'https://cdn.jsdelivr.net/gh/bdsanxz/quran-images-registry@main/editions/qcf-v2/boxes';
 
-export const MUSHAF_CACHE = 'mushaf-pages-v2';
+export const MUSHAF_CACHE = 'mushaf-pages-v1';
 export const MUSHAF_BOXES_CACHE = 'mushaf-boxes-v1';
 
 const pad = (n: number) => String(n).padStart(3, '0');
-export const pageImageUrl = (n: number) => `${IMAGES}/${n}.jpg`;
-export const pageImageUrlFallback = (n: number) => `${IMAGES_FALLBACK}/${n}.jpg`;
+export const pageImageUrl = (n: number) => `${RELEASE}/${pad(n)}.webp`;
 export const pageBoxesUrl = (n: number) => `${BOXES}/${pad(n)}.json`;
-
-/** مقاس ورقة كل صفحة: أول صفحتين ورقتهم أعرض شوية في الطبعة دي. */
-export function pageSize(n: number): { w: number; h: number } {
-  return n <= 2 ? { w: 843, h: 1140 } : { w: 807, h: 1205 };
-}
 
 export interface AyahBox {
   sura: number;
