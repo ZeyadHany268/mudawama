@@ -33,16 +33,15 @@ export function QuranScreen({ state, onToast, jumpTo, onJumpDone }: { state: App
   // صفحة المصحف متقفولة دلوقتي لحد ما تظبيط السطور يخلص؛ القراءة العادية هي الافتراضي.
   const view = state.settings.quranView ?? 'mushaf';
 
-  // آخر صفحة كان واقف عليها — بتفتح لوحدها أول ما يدخل القرآن.
-  // لو محفوظش صفحة صريحة، بنرجع لصفحة الورد اللي هو واقف عندها.
-  useEffect(() => {
-    if (!state.ready) return;
-    if (pageNo !== null) return;
-    const saved = state.settings.quranPage && state.settings.quranPage > 1 ? state.settings.quranPage : null;
-    const fromWird = state.settings.quran?.page && state.settings.quran.page > 1 ? state.settings.quran.page : null;
-    setPageNo(saved ?? fromWird ?? 1);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.ready]);
+  // التاب بيفتح على الاختيار: قائمة السور وكارت "كمّل من صفحة كذا" —
+  // مش بيفتح صفحة لوحده. الصفحة بتتفتح بس لما هو يختار.
+  // آخر صفحة وقف عندها: الصفحة المحفوظة صريحة، وإلا صفحة الورد اللي هو واقف عندها.
+  const savedPage =
+    state.settings.quranPage && state.settings.quranPage > 1
+      ? state.settings.quranPage
+      : state.settings.quran?.page && state.settings.quran.page > 1
+        ? state.settings.quran.page
+        : null;
 
   useEffect(() => {
     let alive = true;
@@ -302,6 +301,24 @@ export function QuranScreen({ state, onToast, jumpTo, onJumpDone }: { state: App
         <p>صفحات المصحف زي المطبوع، والتطبيق بيحفظ وقفتك فين.</p>
       </div>
 
+      <div className="card resume">
+        <div>
+          <div className="resume-title">
+            {savedPage ? `كمّل من صفحة ${toArabicDigits(savedPage)}` : 'ابدأ من أول المصحف'}
+          </div>
+          <div className="hint">
+            {progress
+              ? `وقفتك: ${progress.surahName} · آية ${progress.ayah} · صفحة ${progress.page} · آخر قراءة ${shortDate(new Date(progress.updatedAt))}`
+              : savedPage
+                ? 'آخر صفحة كنت واقف عليها'
+                : 'صفحة الفاتحة'}
+          </div>
+        </div>
+        <button className="btn btn-primary btn-sm" onClick={() => void openPage(savedPage ?? progress?.page ?? 1)}>
+          {savedPage || progress ? 'كمّل' : 'افتح'}
+        </button>
+      </div>
+
       <div className="card khatma-card">
         <div className="panel-head">
           <h2 className="panel-title">خطة الختمة</h2>
@@ -355,16 +372,6 @@ export function QuranScreen({ state, onToast, jumpTo, onJumpDone }: { state: App
         </div>
         <button className="btn btn-primary btn-sm btn-inline" onClick={() => { window.location.hash = '#/wird'; }}>افتح الورد</button>
       </div>
-
-      {progress ? (
-        <div className="card resume">
-          <div>
-            <div className="resume-title">وقفتك: {progress.surahName} · آية {progress.ayah}</div>
-            <div className="hint">صفحة {progress.page} · جزء {progress.juz} · آخر قراءة {shortDate(new Date(progress.updatedAt))}</div>
-          </div>
-          <button className="btn btn-primary btn-sm" onClick={() => void openPage(progress.page)}>كمّل</button>
-        </div>
-      ) : null}
 
       {listError ? <div className="callout" data-tone="warn"><span>{listError}</span></div> : null}
 

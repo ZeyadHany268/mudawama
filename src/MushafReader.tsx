@@ -83,11 +83,14 @@ export function MushafReader({
   // لما الأدوات تختفي الصفحة بتاخد الشاشة كلها.
   const reserve = wide ? (chromeHidden ? 16 : 72) : chromeHidden ? 8 : 12;
   const availH = Math.max(240, box.h - reserve);
-  // موبايل: العرض كامل (وبتتزحلق لتحت). لابتوب: صفحة أو صفحتين بالطول.
-  // الصفحة بتتقاس على الطول المتاح كمان، مش العرض بس: على الموبايل كده بتدخل
-  // الشاشة كلها من غير أي سكرول، وبتفضل بنسبة المصحف ١:٢.٤٢
-  const pageMaxW = box.w ? (spread ? Math.min((box.w - 24) / 2, availH * RATIO) : Math.min(box.w, availH * RATIO)) * zoom : 0;
-  const pageMaxH = pageMaxW / RATIO;
+  // الموبايل: الصفحة بتاخد عرض الشاشة كله، وطولها على نسبة المصحف نفسها،
+  // فمفيش مساحات سودة على الجناب. لو طولها زاد عن الشاشة بتتزحلق لتحت بدل ما تتصغّر.
+  // اللابتوب: صفحة أو صفحتين بالطول المتاح.
+  const pageMaxW = box.w
+    ? (spread ? Math.min((box.w - 24) / 2, availH * RATIO) : wide ? Math.min(box.w, availH * RATIO) : box.w) * zoom
+    : 0;
+  // على الموبايل مفيش حد أقصى للطول: الصفحة بتاخد العرض كله وطولها على نسبتها
+  const pageMaxH = wide ? pageMaxW / RATIO : Number.POSITIVE_INFINITY;
 
   // ترتيب الصفحات المتقابلة: الزوجي على اليمين والفردي على الشمال، وصفحة ١ لوحدها
   const firstOfSpread = pageNo <= 1 ? 1 : pageNo % 2 === 0 ? pageNo : pageNo - 1;

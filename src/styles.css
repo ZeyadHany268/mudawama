@@ -2718,6 +2718,15 @@ textarea.input {
 
   .mfr--full .mfr-stage-inner {
     padding: 0;
+    /* الصفحة بقت أطول من الشاشة، فبتبدأ من فوق بدل ما تتوسّط وتتقص من أولها */
+    align-items: flex-start;
+  }
+
+  /* الصفحة مفروشة على عرض الشاشة: من غير حافة كارت ولا ظل ولا زوايا */
+  .mfr--full .mfp {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
   }
 
   /* لما الأدوات تختفي، الصفحة بتاخد الشاشة كلها */

@@ -10,6 +10,15 @@ import {
 import { toArabicDigits } from './lib/quran';
 import SURAHS from './data/surahs.json';
 
+// كانفس صورة الصفحة شفاف، والصفحات العادية حبرها بيملا الكانفس كله تقريبًا.
+// أول صفحتين بس حبرهم قاعد في وسط الكانفس والباقي فاضي، فلو عرضناهم بالكانفس
+// كله بيبان فراغ كبير فوق وتحت. بنقصّ عليهم على الحبر المقاس.
+const FULL_PAGE = { x: 0, y: 0, w: MUSHAF_PAGE_W, h: MUSHAF_PAGE_H };
+const INK: Record<number, { x: number; y: number; w: number; h: number }> = {
+  1: { x: 11, y: 683, w: 1329, h: 1889 },
+  2: { x: 11, y: 683, w: 1329, h: 1883 }
+};
+
 const NAMES: Record<string, string> = Object.fromEntries(
   (SURAHS as { n: number; name: string }[]).map((s) => [String(s.n), s.name])
 );
@@ -43,6 +52,7 @@ export function MushafImagePage({
   }, [pageNo]);
 
   const url = useMemo(() => pageImageUrl(pageNo), [pageNo]);
+  const ink = INK[pageNo] ?? FULL_PAGE;
 
   // الصفحة اللي بعدها واللي قبلها بتتنزّل في الخلفية بعد ما الصفحة الحالية تحمّل،
   // فتقليب الصفحة بيبقى فوري بدل ما يستنى ~١١٧ كيلو بايت كل مرة.
@@ -60,15 +70,28 @@ export function MushafImagePage({
     };
   }, [pageNo]);
   // الصفحة بتتملا لأقصى حد ممكن من غير ما تتقص: بنحسب المقياس من العرض والطول المتاحين
-  const scale = Math.max(0.1, Math.min(maxWidth / MUSHAF_PAGE_W, maxHeight / MUSHAF_PAGE_H));
-  const width = Math.round(MUSHAF_PAGE_W * scale);
-  const height = Math.round(MUSHAF_PAGE_H * scale);
+  const scale = Math.max(0.1, Math.min(maxWidth / ink.w, maxHeight / ink.h));
+  const width = Math.round(ink.w * scale);
+  const height = Math.round(ink.h * scale);
 
   return (
     <div className={`mfp mfp--${tone}`} style={{ width, height }}>
-      <img className="mfp-img" src={url} alt={`صفحة ${pageNo} من المصحف`} decoding="async" />
+      <img
+        className="mfp-img"
+        src={url}
+        alt={`صفحة ${pageNo} من المصحف`}
+        decoding="async"
+        style={{
+          left: -ink.x * scale,
+          top: -ink.y * scale,
+          right: 'auto',
+          bottom: 'auto',
+          width: MUSHAF_PAGE_W * scale,
+          height: MUSHAF_PAGE_H * scale
+        }}
+      />
       {boxes ? (
-        <svg className="mfp-hit" viewBox={`0 0 ${MUSHAF_PAGE_W} ${MUSHAF_PAGE_H}`} preserveAspectRatio="none">
+        <svg className="mfp-hit" viewBox={`${ink.x} ${ink.y} ${ink.w} ${ink.h}`} preserveAspectRatio="none">
           {boxes.ayahs.map((a) => {
             const key = `${a.sura}:${a.ayah}`;
             const on = selected === key;
