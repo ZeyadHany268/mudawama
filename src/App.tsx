@@ -22,6 +22,7 @@ import { QuranScreen } from './QuranScreen';
 import { WirdPage } from './WirdPage';
 import { AdhkarPage } from './AdhkarPage';
 import { TasbeehPage } from './TasbeehPage';
+import { QiblaPage } from './QiblaPage';
 import { kindForHabit, type AdhkarKind } from './lib/adhkar';
 import { orderDay, fmtClock } from './lib/dayOrder';
 import { syncNativeReminders } from './lib/notify';
@@ -1083,6 +1084,14 @@ export default function App() {
     return <WelcomeScreen state={state} onToast={showToast} />;
   }
 
+  if (/^#\/qibla$/.test(route)) {
+    return (
+      <div className="app tasbeeh-app">
+        <QiblaPage onBack={() => window.history.back()} />
+      </div>
+    );
+  }
+
   if (/^#\/tasbeeh$/.test(route)) {
     return (
       <div className="app tasbeeh-app">
@@ -1120,6 +1129,14 @@ export default function App() {
       <div className="topbar">
         <span className="brand"><span className="brand-mark">م</span> مُداومة</span>
         <span className="topbar-right">
+          <button className="topbar-tasbeeh" onClick={() => navigate('#/qibla')} aria-label="القبلة">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 3v3M12 18v3M3 12h3M18 12h3" />
+              <path d="M15.5 8.5l-2 5-5 2 2-5z" />
+            </svg>
+            <span>القبلة</span>
+          </button>
           <button className="topbar-tasbeeh" onClick={() => navigate('#/tasbeeh')} aria-label="السبحة">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
               <circle cx="12" cy="5" r="2.2" />

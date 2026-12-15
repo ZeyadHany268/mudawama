@@ -2986,3 +2986,151 @@ textarea.input {
     padding: 0 9px;
   }
 }
+
+/* ============ القبلة ============ */
+.qibla {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+}
+
+.qibla-spacer {
+  width: 32px;
+}
+
+.qibla-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: var(--s-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+
+.qibla-card--warn {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+}
+
+.qibla-lead {
+  margin: 0;
+  font-size: var(--t-4);
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.5;
+}
+
+.qibla-note {
+  margin: 0;
+  font-size: var(--t-2);
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+.qibla-steps {
+  margin: 0;
+  padding-inline-start: var(--s-5);
+  color: var(--ink-2);
+  font-size: var(--t-3);
+  line-height: 1.9;
+}
+
+.qibla-dial {
+  position: relative;
+  align-self: center;
+  width: min(82vw, 320px);
+  height: min(82vw, 320px);
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  transition: box-shadow 200ms ease, border-color 200ms ease;
+}
+
+.qibla-dial.is-aligned {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 1px var(--brand), 0 0 32px rgba(52, 211, 153, 0.25);
+}
+
+.qibla-rose {
+  position: absolute;
+  inset: 0;
+  transition: transform 120ms linear;
+}
+
+.qibla-n,
+.qibla-e,
+.qibla-s,
+.qibla-w {
+  position: absolute;
+  left: 50%;
+  color: var(--muted);
+  font-size: var(--t-2);
+  font-weight: 600;
+  transform: translateX(-50%);
+}
+
+.qibla-n { top: 10px; color: var(--ink); }
+.qibla-s { bottom: 10px; }
+.qibla-e { top: 50%; left: auto; right: 12px; transform: translateY(-50%); }
+.qibla-w { top: 50%; left: 12px; transform: translateY(-50%); }
+
+.qibla-mark {
+  position: absolute;
+  inset: 0;
+}
+
+.qibla-kaaba {
+  position: absolute;
+  top: 34px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 22px;
+  line-height: 1;
+}
+
+.qibla-pointer {
+  position: absolute;
+  top: -1px;
+  left: 50%;
+  width: 2px;
+  height: 26px;
+  background: var(--brand);
+  transform: translateX(-50%);
+  border-radius: 2px;
+}
+
+.qibla-center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.qibla-center b {
+  font-size: var(--t-7);
+  font-weight: 300;
+  color: var(--ink);
+}
+
+.qibla-center span {
+  font-size: var(--t-2);
+  color: var(--muted);
+  max-width: 60%;
+  margin: 0 auto;
+}
+
+.qibla-dial.is-aligned .qibla-center span {
+  color: var(--brand-ink);
+  font-weight: 600;
+}
+
+.qibla-meta {
+  margin: 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: var(--t-2);
+}
