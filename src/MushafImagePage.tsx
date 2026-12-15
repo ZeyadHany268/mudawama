@@ -72,17 +72,25 @@ export function MushafImagePage({
       for (const img of warm) img.onload = null;
     };
   }, [pageNo]);
-  // الطول زي ما هو بالظبط (بيتحدد بالمساحة المتاحة)، والعرض بياخد عرض الشاشة كله:
-  // يعني الصورة بتتوسّع أفقيًا بس، فمفيش فراغ على الجناب ومفيش سكرول.
+  // الكارت بياخد عرض الشاشة كله، والحبر جواه بنسبته الحقيقية في النص:
+  // الفراغ على الجناب يبقى كريمي مش أسود، ومفيش أي تمديد للصورة.
+  // الطول زي ما هو بالظبط — بيتحدد بالمساحة المتاحة زي الأول.
   const scale = Math.max(0.1, Math.min(maxWidth / MUSHAF_PAGE_W, maxHeight / MUSHAF_PAGE_H));
-  const height = Math.round(MUSHAF_PAGE_H * scale);
+  const inkW = Math.round(MUSHAF_PAGE_W * scale);
+  const inkH = Math.round(MUSHAF_PAGE_H * scale);
   const width = Math.round(maxWidth);
+  const height = inkH;
 
   return (
-    <div className={`mfp mfp--${tone} mfp--stretch`} style={{ width, height }} onContextMenu={(e) => e.preventDefault()}>
+    <div className={`mfp mfp--${tone}`} style={{ width, height }} onContextMenu={(e) => e.preventDefault()}>
       <img className="mfp-img" src={url} alt={`صفحة ${pageNo} من المصحف`} decoding="async" />
       {boxes ? (
-        <svg className="mfp-hit" viewBox={`0 0 ${MUSHAF_PAGE_W} ${MUSHAF_PAGE_H}`} preserveAspectRatio="none">
+        <svg
+          className="mfp-hit"
+          viewBox={`0 0 ${MUSHAF_PAGE_W} ${MUSHAF_PAGE_H}`}
+          preserveAspectRatio="none"
+          style={{ width: inkW, height: inkH, left: '50%', right: 'auto', transform: 'translateX(-50%)' }}
+        >
           {boxes.ayahs.map((a) => {
             const key = `${a.sura}:${a.ayah}`;
             const on = selected === key;
