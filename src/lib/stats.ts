@@ -3,6 +3,12 @@ import { addDays, dayKey, parseDayKey, todayKey, WEEK_LABEL, weekIndex } from '.
 
 export type EntryIndex = Map<string, number>;
 
+/**
+ * أقل عدد أيام فيها تسجيل قبل ما نقول أي كلام عن سلوكه.
+ * أقل من كده: الرسومات بتتكلم لوحدها، والجُمل بتسكت.
+ */
+export const PROSE_MIN_RECORDED_DAYS = 7;
+
 export function entryIndex(entries: Entry[]): EntryIndex {
   const map: EntryIndex = new Map();
   for (const e of entries) {

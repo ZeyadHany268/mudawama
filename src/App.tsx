@@ -9,7 +9,7 @@ import {
 } from './lib/store';
 import {
   activeHabits, dayStat, habitStreak, habitSummary, overallStreak, rangeStats,
-  weekdayAverages, weeklyTrend, weakestHabit
+  weekdayAverages, weeklyTrend, weakestHabit, PROSE_MIN_RECORDED_DAYS
 } from './lib/stats';
 import { arabicDate, greeting, hijriDate, todayKey, WEEK_LABEL, WEEK_SHORT } from './lib/dates';
 import { KIND_COLOR, KIND_LABEL, KINDS, type Habit, type HabitKind } from './lib/types';
@@ -247,6 +247,8 @@ function InsightsScreen({ state }: { state: AppState }) {
   const bestDay = ranked[0];
   const worstDay = ranked[ranked.length - 1];
   const hasData = state.entries.some((e) => !e.deleted && e.value > 0);
+  // الكلام عن سلوكه بيستنى ٧ أيام فيها تسجيل. قبل كده الأرقام والرسومات بس.
+  const showProse = active30.length >= PROSE_MIN_RECORDED_DAYS;
 
   if (!habits.length) return <div className="empty">ضيف عادة الأول عشان تشوف التحليل.</div>;
 
@@ -302,17 +304,19 @@ function InsightsScreen({ state }: { state: AppState }) {
                   <span>متوسط الالتزام</span>
                 </div>
                 <div className="review-item">
-                  <b>{weekBestDay ? WEEK_LABEL[weekBestDay.i] : '—'}</b>
-                  <span>أقوى يوم</span>
+                  <b>{showProse && weekBestDay ? WEEK_LABEL[weekBestDay.i] : '—'}</b>
+                  <span>أكتر يوم</span>
                 </div>
                 <div className="review-item">
-                  <b>{weakest ? weakest.habit.name : '—'}</b>
-                  <span>أضعف عادة</span>
+                  <b>{showProse && weakest ? weakest.habit.name : '—'}</b>
+                  <span>أقل عادة</span>
                 </div>
               </div>
-              <p className="hint" style={{ marginTop: 'var(--s-3)' }}>
-                {weekReview}
-              </p>
+              {showProse ? (
+                <p className="hint" style={{ marginTop: 'var(--s-3)' }}>
+                  {weekReview}
+                </p>
+              ) : null}
             </>
           )}
         </div>
@@ -336,14 +340,14 @@ function InsightsScreen({ state }: { state: AppState }) {
           <div className="panel-head"><h2 className="panel-title">الالتزام حسب اليوم</h2><span className="panel-note">آخر ٨ أسابيع</span></div>
           <Bars data={weekdays.map((d, i) => ({ label: WEEK_SHORT[i], pct: d.pct }))} />
           <div className="stack-2 mt-4">
-            {bestDay ? (
+            {showProse && bestDay ? (
               <div className="callout" data-tone="good"><Glyph name="trophy" size={18} color="var(--gold)" />
-                <span>أقوى يوم عندك <b>{bestDay.label}</b> بمتوسط <b className="num">{toArabicDigits(Math.round(bestDay.pct * 100))}٪</b></span>
+                <span>أكتر يوم بتخلّص فيه <b>{bestDay.label}</b> بمتوسط <b className="num">{toArabicDigits(Math.round(bestDay.pct * 100))}٪</b></span>
               </div>
             ) : null}
-            {worstDay && worstDay !== bestDay ? (
+            {showProse && worstDay && worstDay !== bestDay ? (
               <div className="callout" data-tone="warn"><Glyph name="warning" size={18} />
-                <span>أضعف يوم <b>{worstDay.label}</b> بمتوسط <b className="num">{toArabicDigits(Math.round(worstDay.pct * 100))}٪</b>. جرّب تخفف فيه أو تحضّر قبله.</span>
+                <span>أقل يوم بتخلّص فيه <b>{worstDay.label}</b> بمتوسط <b className="num">{toArabicDigits(Math.round(worstDay.pct * 100))}٪</b>. جرّب تخفف فيه أو تحضّر قبله.</span>
               </div>
             ) : null}
           </div>
@@ -364,7 +368,7 @@ function InsightsScreen({ state }: { state: AppState }) {
             <div className="hrow" key={s.habit.id}>
               <div>
                 <div className="hrow-name"><Glyph name={s.habit.icon} size={15} color={s.habit.color} />{s.habit.name}</div>
-                <div className="hrow-sub">{s.rate30 >= 0.8 ? 'ثابت عليها' : s.rate30 >= 0.5 ? 'متوسطة' : 'محتاجة تركيز'}</div>
+                <div className="hrow-sub">{!showProse ? 'لسه بتبدأ' : s.rate30 >= 0.8 ? 'ثابت عليها' : s.rate30 >= 0.5 ? 'متوسطة' : 'محتاجة تركيز'}</div>
               </div>
               <div className="hrow-stats">
                 <Spark values={s.spark} />
@@ -378,10 +382,10 @@ function InsightsScreen({ state }: { state: AppState }) {
       </section>
       </div>
 
-      {weak && hasData ? (
+      {weak && hasData && showProse ? (
         <section className="section">
           <div className="callout" data-tone="warn"><Glyph name="target" size={18} />
-            <span>أضعف عادة عندك <b>{weak.habit.name}</b> بنسبة <b className="num">{toArabicDigits(Math.round(weak.rate30 * 100))}٪</b> في آخر ٣٠ يوم. لو صعبة، صغّر الهدف بدل ما تسيبها.</span>
+            <span>أقل عادة عندك <b>{weak.habit.name}</b> بنسبة <b className="num">{toArabicDigits(Math.round(weak.rate30 * 100))}٪</b> في آخر ٣٠ يوم. لو صعبة، صغّر الهدف بدل ما تسيبها.</span>
           </div>
         </section>
       ) : null}
