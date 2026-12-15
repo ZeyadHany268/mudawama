@@ -183,8 +183,12 @@ function TodayScreen({ state, onToggle, onBump, onOpen, onAdd, onAccount, onQuic
             {allDone ? 'خلّصت كل حاجة النهاردة.' : 'كمّل اللي فاضل، والباقي بيبان في الداشبورد.'}
           </div>
           <div className="hero-chips">
-            <span className="chip chip-brand"><Glyph name="flame" size={13} /> سلسلة {toArabicDigits(streak.current)} يوم</span>
-            <span className="chip chip-gold"><Glyph name="trophy" size={13} /> أطول سلسلة {toArabicDigits(streak.best)}</span>
+            <span className="chip chip-brand">
+              <Glyph name="flame" size={13} /> {streak.current > 0 ? `سلسلة ${toArabicDigits(streak.current)} يوم` : 'ابدأ سلسلتك النهاردة'}
+            </span>
+            {streak.best > 0 ? (
+              <span className="chip chip-gold"><Glyph name="trophy" size={13} /> أطول سلسلة {toArabicDigits(streak.best)}</span>
+            ) : null}
           </div>
         </div>
       </div>
