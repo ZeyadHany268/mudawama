@@ -76,7 +76,11 @@ export function MushafReader({
   // على اللابتوب بنعرض صفحتين متقابلين زي المصحف المفتوح، وعلى الموبايل صفحة واحدة.
   // بنسيب فراغ فوق وتحت بمقدار الأدوات العايمة، عشان أول وآخر سطر ميختفوش تحتها.
   const spread = wide && box.w >= 1000;
-  const availH = Math.max(240, box.h - 108);
+  // على الموبايل بنسيب شريط صغير تحت للأسهم، وباقي الطول للصفحة. لما الأدوات تختفي
+  // الصفحة بتاخد الشاشة كلها.
+  const chromeHidden = prefs.chrome === 'hidden';
+  const reserve = chromeHidden ? 16 : 72;
+  const availH = Math.max(240, box.h - reserve);
   // موبايل: العرض كامل (وبتتزحلق لتحت). لابتوب: صفحة أو صفحتين بالطول.
   // الصفحة بتتقاس على الطول المتاح كمان، مش العرض بس: على الموبايل كده بتدخل
   // الشاشة كلها من غير أي سكرول، وبتفضل بنسبة المصحف ١:٢.٤٢
@@ -92,7 +96,6 @@ export function MushafReader({
       : [firstOfSpread, Math.min(MUSHAF_TOTAL_PAGES, firstOfSpread + 1)];
   const step = spread ? 2 : 1;
 
-  const chromeHidden = prefs.chrome === 'hidden';
   const toggleChrome = () => onPrefs({ chrome: chromeHidden ? 'shown' : 'hidden' });
 
   const goPage = (n: number) => {
