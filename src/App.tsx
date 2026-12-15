@@ -24,6 +24,7 @@ import { AdhkarPage } from './AdhkarPage';
 import { TasbeehPage } from './TasbeehPage';
 import { QiblaPage } from './QiblaPage';
 import { DailyCard } from './DailyCard';
+import { HOME_HASH, parseRoute } from './lib/routes';
 import { kindForHabit, type AdhkarKind } from './lib/adhkar';
 import { orderDay, fmtClock } from './lib/dayOrder';
 import { syncNativeReminders } from './lib/notify';
@@ -35,6 +36,21 @@ type Tab = 'today' | 'quran' | 'insights' | 'habits' | 'settings';
 
 function navigate(hash: string) {
   if (window.location.hash !== hash) window.location.hash = hash;
+}
+
+/**
+ * الرجوع للنهاردة. window.history.back() بيبقى ميت لو الشاشة دي أول حاجة اتفتحت
+ * (زي ما بيحصل لما المتصفح يفتح آخر صفحة كانت مفتوحة)، فبنروح للنهاردة بالمسار.
+ */
+function goHome() {
+  if (window.location.hash === HOME_HASH) return;
+  try {
+    // replace مش push: الشاشة الفرعية ما تفضلش في تاريخ التنقّل، فزرار الرجوع
+    // بتاع الموبايل ما يرجّعهاش تاني
+    window.location.replace(HOME_HASH);
+  } catch {
+    window.location.hash = HOME_HASH;
+  }
 }
 
 function syncLabel(status: string): string {
@@ -1077,13 +1093,13 @@ export default function App() {
     return (
       <WirdPage
         state={state}
-        onBack={() => window.history.back()}
+        onBack={goHome}
         onDone={(readPages) => {
           if (quranHabit && entryValue(quranHabit.id, todayKey()) < Math.max(1, quranHabit.target)) {
             void toggleEntry(quranHabit, todayKey());
           }
           showToast(`تمام — خلصت ${readPages} صفحة من ٦٠٤`);
-          window.history.back();
+          goHome();
         }}
       />
     );
@@ -1093,40 +1109,40 @@ export default function App() {
     return <WelcomeScreen state={state} onToast={showToast} />;
   }
 
-  if (/^#\/qibla$/.test(route)) {
+  const parsed = parseRoute(route);
+
+  if (parsed.kind === 'qibla') {
     return (
       <div className="app tasbeeh-app">
-        <QiblaPage onBack={() => window.history.back()} />
+        <QiblaPage onBack={goHome} />
       </div>
     );
   }
 
-  if (/^#\/tasbeeh$/.test(route)) {
+  if (parsed.kind === 'tasbeeh') {
     return (
       <div className="app tasbeeh-app">
-        <TasbeehPage onBack={() => window.history.back()} />
+        <TasbeehPage onBack={goHome} />
       </div>
     );
   }
 
-  const routeMatch = /^#\/adhkar\/(morning|evening|afterPrayer)(?:\?habit=([^&]+))?$/.exec(route);
-  if (routeMatch) {
-    const kind = routeMatch[1] as AdhkarKind;
-    const habitId = routeMatch[2] ? decodeURIComponent(routeMatch[2]) : null;
-    const habit = habitId ? state.habits.find((h) => h.id === habitId) ?? null : null;
+  if (parsed.kind === 'adhkar') {
+    const kind = parsed.set as AdhkarKind;
+    const habit = parsed.habitId ? state.habits.find((h) => h.id === parsed.habitId) ?? null : null;
     return (
       <div className="app adhkar-app">
         <AdhkarPage
           kind={kind}
           doneLabel={habit ? `خلصت ${habit.name} ✓` : 'خلصت الورد ✓'}
-          onBack={() => window.history.back()}
+          onBack={goHome}
           onDone={() => {
             if (habit && entryValue(habit.id, todayKey()) < Math.max(1, habit.target)) {
               void toggleEntry(habit, todayKey()).then(() => showToast(`اتسجلت: ${habit.name}`));
             } else {
               showToast('تمام، ربنا يتقبل');
             }
-            window.history.back();
+            goHome();
           }}
         />
       </div>
