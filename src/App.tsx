@@ -97,7 +97,7 @@ function HabitRow({ habit, at, state, onToggle, onBump, onOpen, onQuickOpen }: {
           <span className="habit-meta">
             {streak.current > 0 ? (
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                <Glyph name="flame" size={12} /> {streak.current} يوم
+                <Glyph name="flame" size={12} /> {toArabicDigits(streak.current)} يوم
               </span>
             ) : (
               <span>لسه مبدأتش</span>
@@ -258,10 +258,10 @@ function InsightsScreen({ state }: { state: AppState }) {
       </div>
 
       <div className="kpis">
-        <div className="kpi"><div className="kpi-value num">{streak.current}<small>يوم</small></div><div className="kpi-label">سلسلة الالتزام الحالية</div></div>
-        <div className="kpi"><div className="kpi-value num">{streak.best}<small>يوم</small></div><div className="kpi-label">أطول سلسلة</div></div>
-        <div className="kpi"><div className="kpi-value num">{Math.round(rate30 * 100)}%</div><div className="kpi-label">التزام آخر ٣٠ يوم</div></div>
-        <div className="kpi"><div className="kpi-value num">{perfect30}<small>يوم</small></div><div className="kpi-label">أيام كاملة في ٣٠ يوم</div></div>
+        <div className="kpi"><div className="kpi-value num">{toArabicDigits(streak.current)}<small>يوم</small></div><div className="kpi-label">سلسلة الالتزام الحالية</div></div>
+        <div className="kpi"><div className="kpi-value num">{toArabicDigits(streak.best)}<small>يوم</small></div><div className="kpi-label">أطول سلسلة</div></div>
+        <div className="kpi"><div className="kpi-value num">{toArabicDigits(Math.round(rate30 * 100))}٪</div><div className="kpi-label">التزام آخر ٣٠ يوم</div></div>
+        <div className="kpi"><div className="kpi-value num">{toArabicDigits(perfect30)}<small>يوم</small></div><div className="kpi-label">أيام كاملة في ٣٠ يوم</div></div>
       </div>
 
       <section className="section">
@@ -280,7 +280,7 @@ function InsightsScreen({ state }: { state: AppState }) {
                   <span>أيام كاملة</span>
                 </div>
                 <div className="review-item">
-                  <b className="num">{Math.round(weekRate * 100)}%</b>
+                  <b className="num">{toArabicDigits(Math.round(weekRate * 100))}٪</b>
                   <span>متوسط الالتزام</span>
                 </div>
                 <div className="review-item">
@@ -320,12 +320,12 @@ function InsightsScreen({ state }: { state: AppState }) {
           <div className="stack-2 mt-4">
             {bestDay ? (
               <div className="callout" data-tone="good"><Glyph name="trophy" size={18} color="var(--gold)" />
-                <span>أقوى يوم عندك <b>{bestDay.label}</b> بمتوسط <b className="num">{Math.round(bestDay.pct * 100)}%</b></span>
+                <span>أقوى يوم عندك <b>{bestDay.label}</b> بمتوسط <b className="num">{toArabicDigits(Math.round(bestDay.pct * 100))}٪</b></span>
               </div>
             ) : null}
             {worstDay && worstDay !== bestDay ? (
               <div className="callout" data-tone="warn"><Glyph name="warning" size={18} />
-                <span>أضعف يوم <b>{worstDay.label}</b> بمتوسط <b className="num">{Math.round(worstDay.pct * 100)}%</b>. جرّب تخفف فيه أو تحضّر قبله.</span>
+                <span>أضعف يوم <b>{worstDay.label}</b> بمتوسط <b className="num">{toArabicDigits(Math.round(worstDay.pct * 100))}٪</b>. جرّب تخفف فيه أو تحضّر قبله.</span>
               </div>
             ) : null}
           </div>
@@ -350,9 +350,9 @@ function InsightsScreen({ state }: { state: AppState }) {
               </div>
               <div className="hrow-stats">
                 <Spark values={s.spark} />
-                <div className="stat"><b>{s.current}</b><span>حالي</span></div>
-                <div className="stat"><b>{s.best}</b><span>أطول</span></div>
-                <div className="stat"><b>{Math.round(s.rate30 * 100)}%</b><span>٣٠ يوم</span></div>
+                <div className="stat"><b>{toArabicDigits(s.current)}</b><span>حالي</span></div>
+                <div className="stat"><b>{toArabicDigits(s.best)}</b><span>أطول</span></div>
+                <div className="stat"><b>{toArabicDigits(Math.round(s.rate30 * 100))}٪</b><span>٣٠ يوم</span></div>
               </div>
             </div>
           ))}
@@ -363,7 +363,7 @@ function InsightsScreen({ state }: { state: AppState }) {
       {weak && hasData ? (
         <section className="section">
           <div className="callout" data-tone="warn"><Glyph name="target" size={18} />
-            <span>أضعف عادة عندك <b>{weak.habit.name}</b> بنسبة <b className="num">{Math.round(weak.rate30 * 100)}%</b> في آخر ٣٠ يوم. لو صعبة، صغّر الهدف بدل ما تسيبها.</span>
+            <span>أضعف عادة عندك <b>{weak.habit.name}</b> بنسبة <b className="num">{toArabicDigits(Math.round(weak.rate30 * 100))}٪</b> في آخر ٣٠ يوم. لو صعبة، صغّر الهدف بدل ما تسيبها.</span>
           </div>
         </section>
       ) : null}
@@ -374,7 +374,7 @@ function InsightsScreen({ state }: { state: AppState }) {
 
 
       <p className="hint mt-4">
-        اليوم المنتظم = {Math.round(state.settings.threshold * 100)}% أو أكتر من عادات اليوم، وتقدر تغيّرها من الإعدادات.
+        اليوم المنتظم = {toArabicDigits(Math.round(state.settings.threshold * 100))}٪ أو أكتر من عادات اليوم، وتقدر تغيّرها من الإعدادات.
       </p>
     </>
   );
@@ -513,9 +513,9 @@ function HabitDetail({ habit, state, onClose, onRead }: { habit: Habit; state: A
   return (
     <Sheet title={habit.name} onClose={onClose}>
       <div className="kpis" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
-        <div className="kpi"><div className="kpi-value num">{s.current}</div><div className="kpi-label">سلسلة حالية</div></div>
-        <div className="kpi"><div className="kpi-value num">{s.best}</div><div className="kpi-label">أطول سلسلة</div></div>
-        <div className="kpi"><div className="kpi-value num">{Math.round(avg90 * 100)}%</div><div className="kpi-label">٩٠ يوم</div></div>
+        <div className="kpi"><div className="kpi-value num">{toArabicDigits(s.current)}</div><div className="kpi-label">سلسلة حالية</div></div>
+        <div className="kpi"><div className="kpi-value num">{toArabicDigits(s.best)}</div><div className="kpi-label">أطول سلسلة</div></div>
+        <div className="kpi"><div className="kpi-value num">{toArabicDigits(Math.round(avg90 * 100))}٪</div><div className="kpi-label">٩٠ يوم</div></div>
       </div>
       <div className="mt-4"><Heatmap days={days} /></div>
       {habit.kind === 'dhikr' ? (
@@ -788,7 +788,7 @@ function MushafOfflineCard({ onToast }: { onToast: (m: string) => void }) {
               <div style={{ height: '100%', width: `${pct}%`, background: 'var(--brand)', transition: 'width 160ms linear' }} />
             </div>
             <div className="hint num mt-3">
-              {toArabicDigits(prog.done)} من {toArabicDigits(prog.total)} · {pct}%
+              {toArabicDigits(prog.done)} من {toArabicDigits(prog.total)} · {toArabicDigits(pct)}٪
             </div>
           </div>
         ) : null}
