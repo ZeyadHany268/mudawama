@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ADHKAR, ADHKAR_SOURCE, setLabel, type AdhkarKind } from './lib/adhkar';
+import { ADHKAR, creditFor, setLabel, type AdhkarKind } from './lib/adhkar';
 import { getMeta, setMeta } from './lib/db';
 import { todayKey } from './lib/dates';
 import { toArabicDigits } from './lib/quran';
@@ -76,7 +76,7 @@ export function AdhkarPage({
               </button>
               <div className="adhkar-foot">
                 <span className="adhkar-count" data-done={complete}>
-                  {complete ? 'تم ✓' : `${toArabicDigits(c)} / ${toArabicDigits(d.count)}`}
+                  {complete ? 'تم ✓' : `${toArabicDigits(c)} من ${toArabicDigits(d.count)}`}
                 </span>
                 {d.count > 1 ? <span className="adhkar-repeat num">×{toArabicDigits(d.count)}</span> : null}
                 {c > 0 && !complete ? (
@@ -89,7 +89,7 @@ export function AdhkarPage({
         })}
       </div>
 
-      <p className="hint adhkar-credit">المصدر: {ADHKAR_SOURCE.name} — النص منقول زي ما هو.</p>
+      <p className="hint adhkar-credit">المصدر: {creditFor(kind)} — النص منقول زي ما هو.</p>
 
       <div className="adhkar-bar">
         <button className="btn btn-primary btn-block" onClick={onDone}>

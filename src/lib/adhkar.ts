@@ -18,11 +18,18 @@ export const ADHKAR: Record<AdhkarKind, Dhikr[]> = {
     id: i.id,
     text: i.text,
     count: i.count,
-    source: i.citation
+    // الباب بيتكتب جنب رقم الحديث دايمًا: النص هو نص حصن المسلم، والرقم بيدل على أصله
+    source: i.citationUrl ? `${i.citation} · حصن المسلم ٢٥` : i.citation
   }))
 };
 
 export const ADHKAR_SOURCE = data.source;
+
+/** سطر المصدر تحت الشاشة — كل مجموعة وليها مصدرها */
+export function creditFor(kind: AdhkarKind): string {
+  if (kind === 'afterPrayer') return 'حصن المسلم — الباب ٢٥ (الأذكار بعد السلام من الصلاة)';
+  return ADHKAR_SOURCE.name;
+}
 
 export function kindForHabit(name: string): AdhkarKind {
   return /مساء|مسائ|المساء/.test(name) ? 'evening' : 'morning';
