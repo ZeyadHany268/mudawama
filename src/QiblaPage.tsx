@@ -57,7 +57,7 @@ export function QiblaPage({ onBack }: { onBack: () => void }) {
         const answer = await (window.DeviceOrientationEvent as unknown as { requestPermission: () => Promise<string> }).requestPermission();
         if (answer !== 'granted') {
           setPhase('denied');
-          setError('إذن البوصلة');
+          setError('البوصلة');
           return;
         }
       } catch {
@@ -74,7 +74,7 @@ export function QiblaPage({ onBack }: { onBack: () => void }) {
       (err) => {
         if (err.code === err.PERMISSION_DENIED) {
           setPhase('denied');
-          setError('إذن الموقع');
+          setError('الموقع');
         } else {
           setPhase('error');
           setError(err.code === err.TIMEOUT ? 'الموقع خد وقت طويل.' : 'معرفناش نجيب موقعك.');
