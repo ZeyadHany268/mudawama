@@ -92,3 +92,11 @@ export const KIND_LABEL: Record<HabitKind, string> = {
   quran: 'القرآن',
   custom: 'عاداتك'
 };
+
+/** اسم النوع في سطر العادة نفسها، مش عنوان القسم. */
+export const KIND_ONE: Record<HabitKind, string> = {
+  prayer: 'فرض',
+  dhikr: 'ذكر',
+  quran: 'قرآن',
+  custom: 'عادة'
+};

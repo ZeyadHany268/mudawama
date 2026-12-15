@@ -12,7 +12,7 @@ import {
   weekdayAverages, weeklyTrend, weakestHabit, PROSE_MIN_RECORDED_DAYS
 } from './lib/stats';
 import { arabicDate, greeting, hijriDate, todayKey, WEEK_LABEL, WEEK_SHORT } from './lib/dates';
-import { KIND_COLOR, KIND_LABEL, KINDS, type Habit, type HabitKind } from './lib/types';
+import { KIND_COLOR, KIND_LABEL, KIND_ONE, KINDS, type Habit, type HabitKind } from './lib/types';
 import { Bars, Check, Heatmap, IconBook, IconChart, IconGear, IconList, IconToday, Ring, Sheet, Spark, Toast } from './components';
 import { Glyph, GLYPH_KEYS } from './Glyph';
 import * as sync from './lib/sync';
@@ -421,7 +421,7 @@ function HabitsScreen({ state, onEdit, onAdd, onMove, onArchive, onDelete }: {
             <span style={{ flex: 1, minWidth: 0 }}>
               <span className="habit-name" style={{ display: 'block' }}>{h.name}</span>
               <span className="habit-meta">
-                {KIND_LABEL[h.kind]}{h.target > 1 ? <span className="num"> · {h.target} في اليوم</span> : null}{h.archived ? <span> · موقوفة</span> : null}
+                {KIND_ONE[h.kind]}{h.target > 1 ? <span className="num"> · {toArabicDigits(h.target)} في اليوم</span> : null}{h.archived ? <span> · موقوفة</span> : null}
               </span>
             </span>
             <div className="habit-actions">
@@ -545,7 +545,7 @@ function HabitDetail({ habit, state, onClose, onRead }: { habit: Habit; state: A
           افتح {kindForHabit(habit.name) === 'evening' ? 'أذكار المساء' : 'أذكار الصباح'}
         </button>
       ) : null}
-      <p className="hint mt-4">الهدف اليومي: {habit.target} · النوع: {KIND_LABEL[habit.kind]}</p>
+      <p className="hint mt-4">الهدف اليومي: {toArabicDigits(habit.target)} · النوع: {KIND_ONE[habit.kind]}</p>
     </Sheet>
   );
 }
