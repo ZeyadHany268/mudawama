@@ -187,6 +187,7 @@ export function MushafReader({
 
       {notice ? <div className="mfr-notice">{notice}</div> : null}
 
+      <div className="mfr-bottom">
       <button
         className="mfr-arrow mfr-arrow--prev"
         type="button"
@@ -205,6 +206,7 @@ export function MushafReader({
       >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 6l-6 6 6 6" /></svg>
       </button>
+      </div>
 
       {sheet ? (
         <div className="mfr-sheet-wrap" role="dialog" aria-modal="true" aria-label="إعدادات صفحة المصحف" onClick={() => setSheet(false)}>

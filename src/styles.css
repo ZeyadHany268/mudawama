@@ -2669,3 +2669,34 @@ textarea.input {
 @media (prefers-reduced-motion: reduce) {
   .hero[data-complete='true']::after { animation: none; opacity: 0; }
 }
+
+/* على الموبايل: أزرار التقليب في شريط تحت الصفحة، مش فوق نصها */
+.mfr-bottom { display: contents; }
+
+@media (max-width: 560px) {
+  .mfr--full .mfr-stage {
+    inset: calc(56px + env(safe-area-inset-top)) 0 calc(64px + env(safe-area-inset-bottom)) 0;
+  }
+
+  .mfr--full .mfr-stage-inner {
+    padding: 0;
+  }
+
+  .mfr-bottom {
+    display: flex;
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    height: calc(64px + env(safe-area-inset-bottom));
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    z-index: 46;
+  }
+
+  .mfr-bottom .mfr-arrow {
+    position: static;
+    inset: auto;
+    transform: none;
+  }
+}
