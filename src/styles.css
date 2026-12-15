@@ -3196,6 +3196,7 @@ textarea.input {
   font-size: var(--t-3);
   line-height: 1.95;
   color: var(--ink-2);
+  white-space: pre-line;
 }
 
 .daily-hadith.is-clamped {

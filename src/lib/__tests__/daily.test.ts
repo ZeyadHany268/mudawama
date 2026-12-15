@@ -19,6 +19,10 @@ describe('the daily cards', () => {
     }
   });
 
+  it('ships no markup in the hadith text', () => {
+    for (const h of DAILY_HADITHS) expect(h.text).not.toMatch(/<br\s*\/?>|<[a-z]/i);
+  });
+
   it('keeps every hadith with a reference to the page it was read from', () => {
     for (const h of DAILY_HADITHS) {
       expect(h.n).toBeGreaterThan(0);
