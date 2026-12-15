@@ -147,7 +147,13 @@ export function QiblaPage({ onBack }: { onBack: () => void }) {
               <span className="qibla-s">ج</span>
               <span className="qibla-w">غ</span>
               <div className="qibla-mark" style={{ transform: `rotate(${bearing}deg)` }}>
-                <span className="qibla-kaaba">🕋</span>
+                <span className="qibla-kaaba" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24">
+                    <rect x="4" y="3.5" width="16" height="17" rx="2.5" fill="var(--gold)" />
+                    <rect x="4" y="3.5" width="16" height="4.5" rx="2.5" fill="#0b0d10" opacity="0.55" />
+                    <rect x="10.5" y="12" width="3" height="5" rx="1" fill="#0b0d10" opacity="0.45" />
+                  </svg>
+                </span>
               </div>
             </div>
             <div className="qibla-pointer" />
