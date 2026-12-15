@@ -47,31 +47,74 @@ export function MushafTextPage({
     const fit = () => {
       const availH = box.clientHeight;
       if (availH <= 0) return;
+      const cs0 = getComputedStyle(inner);
+      const pad = parseFloat(cs0.paddingTop) + parseFloat(cs0.paddingBottom);
+      const padX = parseFloat(cs0.paddingLeft) + parseFloat(cs0.paddingRight);
+      const availW = Math.max(40, inner.clientWidth - padX);
+
+      // عرض السطور الطبيعية (من غير ضبط) — بنقيس بيه قد إيه السطر محتاج يتمطّط
+      const lineWidths = (lh: number) => {
+        const range = document.createRange();
+        range.selectNodeContents(inner);
+        const rects = [...range.getClientRects()]
+          .filter((r) => r.width > 2 && r.height > 2)
+          .sort((a, b) => a.top - b.top);
+        const groups: { top: number; min: number; max: number }[] = [];
+        for (const r of rects) {
+          const last = groups[groups.length - 1];
+          if (!last || r.top - last.top > lh * 0.6) {
+            groups.push({ top: r.top, min: r.left, max: r.right });
+          } else {
+            last.min = Math.min(last.min, r.left);
+            last.max = Math.max(last.max, r.right);
+          }
+        }
+        return groups.map((g) => g.max - g.min);
+      };
+
+      const measureAt = (f: number) => {
+        inner.style.fontSize = `${f}px`;
+        inner.style.lineHeight = '1.55';
+        const prevAlign = inner.style.textAlign;
+        inner.style.textAlign = 'start';
+        const h = inner.scrollHeight;
+        const widths = lineWidths(f * 1.55);
+        inner.style.textAlign = prevAlign;
+        // آخر سطر مش بيتضبط، فمش بنحسبه
+        const body = widths.slice(0, Math.max(0, widths.length - 1));
+        const worst = body.length ? Math.max(...body.map((w) => availW / Math.max(1, w))) : 1;
+        return { h, worst };
+      };
+
+      // ١) أكبر مقاس بيدخل في الطول
       let lo = 9;
       let hi = 46;
       let best = lo;
       for (let i = 0; i < 15; i++) {
         const mid = (lo + hi) / 2;
-        inner.style.fontSize = `${mid}px`;
-        inner.style.lineHeight = '1.55';
-        if (inner.scrollHeight <= availH) {
+        if (measureAt(mid).h <= availH) {
           best = mid;
           lo = mid;
         } else {
           hi = mid;
         }
       }
-      inner.style.fontSize = `${best}px`;
+      // ٢) بننزل بالمقاس لحد ما أوسع فراغ بين الكلمات يبقى معقول (مش أكتر من ١.٥ ضعف)
+      const MAX_STRETCH = 1.5;
+      let f = best;
+      for (let step = 0; step < 70 && f > 11; step++) {
+        if (measureAt(f).worst <= MAX_STRETCH) break;
+        f -= 0.5;
+      }
+
+      // ٣) الباقي من الطول كله في تباعد السطور
+      inner.style.fontSize = `${f}px`;
       inner.style.lineHeight = '1.55';
-      // الطول الطبيعي من غير الحشو، وبعدين بنوزّع الفرق على السطور
-      const cs = getComputedStyle(inner);
-      const pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
-      const lh1 = best * 1.55;
+      const lh1 = f * 1.55;
       const textH = Math.max(1, inner.scrollHeight - pad);
       const lines = Math.max(1, Math.round(textH / lh1));
-      const lhPx = Math.min(best * 2.8, Math.max(best * 1.2, (availH - pad) / lines));
+      const lhPx = Math.min(f * 3.6, Math.max(f * 1.2, (availH - pad) / lines));
       inner.style.lineHeight = `${lhPx}px`;
-      // ضبط أخير: لو لسه فيه زيادة ننقص شوية، ولو فيه فراغ نزوّد شوية
       for (let k = 0; k < 5; k++) {
         const h = inner.scrollHeight;
         if (h <= availH && availH - h < 2) break;
