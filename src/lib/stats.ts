@@ -33,13 +33,19 @@ export interface DayStat {
   done: number;
   total: number;
   pct: number;
+  /** اليوم محسوب في أي متوسط بس لو فيه تسجيل فعلي — مش مجرد إن العادات كانت موجودة */
+  recorded: boolean;
 }
 
 export function dayStat(habits: Habit[], index: EntryIndex, date: string): DayStat {
   const list = habitsOn(habits, date);
   let done = 0;
-  for (const h of list) if (isDone(index, h, date)) done++;
-  return { date, done, total: list.length, pct: list.length ? done / list.length : 0 };
+  let recorded = false;
+  for (const h of list) {
+    if (isDone(index, h, date)) done++;
+    if (!recorded && index.has(`${h.id}|${date}`)) recorded = true;
+  }
+  return { date, done, total: list.length, pct: list.length ? done / list.length : 0, recorded };
 }
 
 export function daysBack(count: number): string[] {
@@ -134,14 +140,17 @@ export function habitSummary(habit: Habit, index: EntryIndex): HabitSummary {
     if (done) hit30++;
     if (i >= days.length - 7 && done) hit7++;
   }
+  const created = dayKey(new Date(habit.createdAt));
+  const available30 = days.filter((d) => d >= created).length || 1;
+  const available7 = days.slice(-7).filter((d) => d >= created).length || 1;
   let total = 0;
   for (const [, v] of index) if (v > 0) total++;
   return {
     habit,
     current: s.current,
     best: s.best,
-    rate30: hit30 / 30,
-    rate7: hit7 / 7,
+    rate30: hit30 / available30,
+    rate7: hit7 / available7,
     total: Math.round(total / Math.max(1, activeHabits([habit]).length)),
     last30,
     spark: last30
@@ -153,7 +162,7 @@ export function weekdayAverages(habits: Habit[], index: EntryIndex, days = 56): 
   const counts = new Array(7).fill(0);
   for (const date of daysBack(days)) {
     const s = dayStat(habits, index, date);
-    if (!s.total) continue;
+    if (!s.total || !s.recorded) continue;
     const wi = weekIndex(parseDayKey(date));
     sums[wi] += s.pct;
     counts[wi] += 1;
@@ -170,7 +179,7 @@ export function weeklyTrend(habits: Habit[], index: EntryIndex, weeks = 8): { la
     for (let i = 0; i < 7; i++) {
       const d = dayKey(addDays(today, -(w * 7 + i)));
       const s = dayStat(habits, index, d);
-      if (!s.total) continue;
+      if (!s.total || !s.recorded) continue;
       sum += s.pct;
       n++;
     }

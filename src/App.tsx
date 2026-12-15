@@ -222,15 +222,15 @@ function InsightsScreen({ state }: { state: AppState }) {
   const streak = overallStreak(state.habits, state.index, state.settings.threshold);
   const days30 = rangeStats(state.habits, state.index, 30);
   const days84 = rangeStats(state.habits, state.index, 84);
-  const active30 = days30.filter((d) => d.total > 0);
-  const rate30 = days30.reduce((sum, d) => sum + d.pct, 0) / Math.max(1, active30.length);
-  const perfect30 = days30.filter((d) => d.total > 0 && d.pct === 1).length;
+  const active30 = days30.filter((d) => d.total > 0 && d.recorded);
+  const rate30 = active30.length ? active30.reduce((sum, d) => sum + d.pct, 0) / active30.length : 0;
+  const perfect30 = active30.filter((d) => d.pct === 1).length;
   const weekdays = weekdayAverages(state.habits, state.index, 56);
   const trend = weeklyTrend(state.habits, state.index, 8);
   const summaries = habits.map((h) => habitSummary(h, state.index)).sort((a, b) => b.rate30 - a.rate30);
 
   const week7 = rangeStats(state.habits, state.index, 7);
-  const weekActive = week7.filter((d) => d.total > 0);
+  const weekActive = week7.filter((d) => d.total > 0 && d.recorded);
   const weekRate = weekActive.length ? weekActive.reduce((sum, d) => sum + d.pct, 0) / weekActive.length : 0;
   const weekDoneDays = weekActive.filter((d) => d.pct === 1).length;
   const weekBestDay = weekActive.length
