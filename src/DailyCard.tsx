@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ayahRef, DAILY_AYAH_SOURCE, hadithRef, pickAyah, pickHadith } from './lib/daily';
+import { ayahRef, hadithRef, pickAyah, pickHadith } from './lib/daily';
 import { toArabicDigits } from './lib/quran';
 
 export function DailyCard() {
@@ -12,7 +12,7 @@ export function DailyCard() {
       <div className="daily-block">
         <div className="daily-head">
           <span className="daily-chip">آية اليوم</span>
-          <span className="daily-ref num">{ayahRef(ayah)}</span>
+          <span className="daily-ref num">{toArabicDigits(ayahRef(ayah))}</span>
         </div>
         <p className="daily-ayah">{ayah.text}</p>
       </div>
@@ -20,7 +20,7 @@ export function DailyCard() {
       <div className="daily-block">
         <div className="daily-head">
           <span className="daily-chip daily-chip--gold">حديث اليوم</span>
-          <span className="daily-ref num">{hadithRef(hadith)}</span>
+          <span className="daily-ref num">{toArabicDigits(hadithRef(hadith))}</span>
         </div>
         <p className={open ? 'daily-hadith' : 'daily-hadith is-clamped'}>{hadith.text}</p>
         <button className="daily-more" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
@@ -29,11 +29,12 @@ export function DailyCard() {
       </div>
 
       <p className="daily-source">
-        نص الآية من {DAILY_AYAH_SOURCE} · الحديث من{' '}
+        الآية بالرسم العثماني من <a href="https://api.alquran.cloud" target="_blank" rel="noreferrer noopener">api.alquran.cloud</a>
+        {' '}· الحديث من{' '}
         <a href={hadith.source} target="_blank" rel="noreferrer noopener">
           sunnah.com
         </a>{' '}
-        ({toArabicDigits(hadith.n)})
+        (الحديث {toArabicDigits(hadith.n)})
       </p>
     </section>
   );
