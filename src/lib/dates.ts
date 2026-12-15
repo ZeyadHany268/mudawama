@@ -39,6 +39,8 @@ const fmtDate = new Intl.DateTimeFormat('ar-EG', {
   numberingSystem: 'latn'
 });
 
+import { toArabicDigits } from './quran';
+
 const fmtHijri = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', {
   day: 'numeric',
   month: 'long',
@@ -53,12 +55,13 @@ const fmtShort = new Intl.DateTimeFormat('ar-EG', {
 });
 
 export function arabicDate(d: Date): string {
-  return fmtDate.format(d);
+  return toArabicDigits(fmtDate.format(d));
 }
 
 export function hijriDate(d: Date): string {
   try {
-    return fmtHijri.format(d) + ' هـ';
+    const s = fmtHijri.format(d).trim();
+    return toArabicDigits(/هـ\s*$/.test(s) ? s : `${s} هـ`);
   } catch {
     return '';
   }
