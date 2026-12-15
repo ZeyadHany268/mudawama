@@ -352,8 +352,8 @@ function InsightsScreen({ state }: { state: AppState }) {
 
       <section className="section">
         <div className="panel">
-          <div className="panel-head"><h2 className="panel-title">الترند الأسبوعي</h2><span className="panel-note">متوسط الالتزام كل أسبوع</span></div>
-          <Bars data={trend.map((t, i) => ({ label: i === trend.length - 1 ? 'الآن' : `-${toArabicDigits(trend.length - 1 - i)}`, pct: t.pct }))} />
+          <div className="panel-head"><h2 className="panel-title">الترند الأسبوعي</h2><span className="panel-note">كل عمود أسبوع — آخر ٨ أسابيع</span></div>
+          <Bars data={trend.map((t, i) => ({ label: i === trend.length - 1 ? 'الآن' : `قبل ${toArabicDigits(trend.length - 1 - i)}`, pct: t.pct }))} />
         </div>
       </section>
 
@@ -603,7 +603,7 @@ function AuthForm({ state, onToast, autoFocusEmail }: { state: AppState; onToast
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          placeholder="••••••••"
+          placeholder="كلمة السر"
           dir="ltr"
           autoComplete={mode === 'in' ? 'current-password' : 'new-password'}
           onKeyDown={(e) => { if (e.key === 'Enter') void submit(); }}
