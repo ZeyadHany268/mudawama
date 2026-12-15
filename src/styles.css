@@ -2537,3 +2537,35 @@ textarea.input {
   font-size: var(--t-2);
   color: var(--muted);
 }
+
+/* --- بانر الحساب: سطح هادي بدل شريط أخضر ممتلئ --- */
+.account-banner {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink-2);
+  font-size: var(--t-2);
+  font-weight: 400;
+  padding: 12px var(--s-4);
+}
+
+.account-cta {
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--brand) 45%, var(--line));
+  color: var(--brand-ink);
+  border-radius: var(--r-pill);
+  font-weight: 600;
+  font-size: var(--t-2);
+  padding: 6px var(--s-4);
+  min-height: 30px;
+}
+
+/* --- أرقام الهيرو --- */
+.ring-pct {
+  font-size: var(--t-6);
+  line-height: 1.1;
+}
+
+/* --- مساحة أوسع بين أقسام الشاشة --- */
+.today-main .section + .section {
+  margin-top: var(--s-8);
+}
