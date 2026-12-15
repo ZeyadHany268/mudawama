@@ -21,6 +21,7 @@ import { PrayerCard } from './PrayerCard';
 import { QuranScreen } from './QuranScreen';
 import { WirdPage } from './WirdPage';
 import { AdhkarPage } from './AdhkarPage';
+import { TasbeehPage } from './TasbeehPage';
 import { kindForHabit, type AdhkarKind } from './lib/adhkar';
 import { orderDay, fmtClock } from './lib/dayOrder';
 import { syncNativeReminders } from './lib/notify';
@@ -1082,6 +1083,14 @@ export default function App() {
     return <WelcomeScreen state={state} onToast={showToast} />;
   }
 
+  if (/^#\/tasbeeh$/.test(route)) {
+    return (
+      <div className="app tasbeeh-app">
+        <TasbeehPage onBack={() => window.history.back()} />
+      </div>
+    );
+  }
+
   const routeMatch = /^#\/adhkar\/(morning|evening)(?:\?habit=([^&]+))?$/.exec(route);
   if (routeMatch) {
     const kind = routeMatch[1] as AdhkarKind;
@@ -1110,7 +1119,20 @@ export default function App() {
     <div className="app">
       <div className="topbar">
         <span className="brand"><span className="brand-mark">م</span> مُداومة</span>
-        <span className="topbar-meta">{arabicDate(new Date()).split('،')[0]}</span>
+        <span className="topbar-right">
+          <button className="topbar-tasbeeh" onClick={() => navigate('#/tasbeeh')} aria-label="السبحة">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+              <circle cx="12" cy="5" r="2.2" />
+              <circle cx="6.2" cy="9.4" r="2.2" />
+              <circle cx="17.8" cy="9.4" r="2.2" />
+              <circle cx="4.4" cy="15.6" r="2.2" />
+              <circle cx="19.6" cy="15.6" r="2.2" />
+              <path d="M12 7.2v3.4M8 11l1.6 2.6M16 11l-1.6 2.6" />
+            </svg>
+            <span>السبحة</span>
+          </button>
+          <span className="topbar-meta">{arabicDate(new Date()).split('،')[0]}</span>
+        </span>
       </div>
 
       {tab === 'today' ? (

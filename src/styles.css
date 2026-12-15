@@ -2800,3 +2800,189 @@ textarea.input {
 .habit-menu .menu-danger {
   color: var(--danger);
 }
+
+/* ============ السبحة ============ */
+.topbar-right {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.topbar-tasbeeh {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: var(--t-1);
+  font-weight: 600;
+}
+
+.topbar-tasbeeh:hover {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+.tasbeeh-app {
+  max-width: 520px;
+}
+
+.tasbeeh {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+}
+
+.tasbeeh-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.tasbeeh-head h1 {
+  margin: 0;
+  font-size: var(--t-5);
+  font-weight: 600;
+}
+
+.tasbeeh-reset {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--t-1);
+  font-weight: 600;
+}
+
+.tasbeeh-reset.is-asking {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.tasbeeh-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+.tasbeeh-preset {
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: var(--t-3);
+  font-weight: 600;
+}
+
+.tasbeeh-preset[aria-selected='true'] {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+}
+
+.tasbeeh-dial {
+  position: relative;
+  align-self: center;
+  width: min(78vw, 300px);
+  height: min(78vw, 300px);
+  border-radius: 50%;
+  border: none;
+  background: var(--surface);
+  color: var(--ink);
+  display: grid;
+  place-content: center;
+  gap: 2px;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.tasbeeh-dial:active {
+  background: var(--surface-2);
+}
+
+.tasbeeh-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.tasbeeh-ring-track {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 6;
+}
+
+.tasbeeh-ring-fill {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 6;
+  stroke-linecap: round;
+  transition: stroke-dasharray 160ms ease;
+}
+
+.tasbeeh-count {
+  font-size: 4.25rem;
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: 0;
+}
+
+.tasbeeh-of {
+  color: var(--muted);
+  font-size: var(--t-2);
+}
+
+.tasbeeh-targets {
+  align-self: center;
+  display: inline-flex;
+  gap: var(--s-1);
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+
+.tasbeeh-targets .seg-btn {
+  min-width: 64px;
+  height: 34px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--t-3);
+  font-weight: 600;
+}
+
+.tasbeeh-targets .seg-btn[aria-pressed='true'] {
+  background: var(--brand);
+  color: var(--brand-on);
+}
+
+.tasbeeh-hint {
+  margin: 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: var(--t-2);
+}
+
+@media (max-width: 480px) {
+  .topbar-tasbeeh span {
+    display: none;
+  }
+  .topbar-tasbeeh {
+    padding: 0 9px;
+  }
+}
