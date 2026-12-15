@@ -34,16 +34,6 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         runtimeCaching: [
           {
-            urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
-            handler: 'StaleWhileRevalidate',
-            options: { cacheName: 'google-fonts-stylesheets' }
-          },
-          {
-            urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
-            handler: 'CacheFirst',
-            options: { cacheName: 'google-fonts-webfonts', expiration: { maxEntries: 20, maxAgeSeconds: 31536000 } }
-          },
-          {
             // صفحات المصحف نفسها: بتتحفظ أول ما تفتح، وبيفضل يقراها أوفلاين
             urlPattern: /^https:\/\/github\.com\/bdsanxz\/quran-images-registry\/releases\/download\/qcf-v2-1\.0\.0\/.*\.webp$/i,
             handler: 'CacheFirst',
