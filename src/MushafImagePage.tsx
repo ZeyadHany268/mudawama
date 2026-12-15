@@ -1,5 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { loadPageBoxes, MUSHAF_PAGE_H, MUSHAF_PAGE_W, pageImageUrl, type PageBoxes } from './lib/mushafPages';
+import {
+  loadPageBoxes,
+  MUSHAF_PAGE_H,
+  MUSHAF_PAGE_W,
+  MUSHAF_TOTAL_PAGES,
+  pageImageUrl,
+  type PageBoxes
+} from './lib/mushafPages';
 import { toArabicDigits } from './lib/quran';
 import SURAHS from './data/surahs.json';
 
@@ -36,6 +43,22 @@ export function MushafImagePage({
   }, [pageNo]);
 
   const url = useMemo(() => pageImageUrl(pageNo), [pageNo]);
+
+  // الصفحة اللي بعدها واللي قبلها بتتنزّل في الخلفية بعد ما الصفحة الحالية تحمّل،
+  // فتقليب الصفحة بيبقى فوري بدل ما يستنى ~١١٧ كيلو بايت كل مرة.
+  useEffect(() => {
+    const neighbours = [pageNo + 1, pageNo - 1].filter((p) => p >= 1 && p <= MUSHAF_TOTAL_PAGES);
+    const warm = neighbours.map((p) => {
+      const img = new Image();
+      img.decoding = 'async';
+      img.fetchPriority = 'low';
+      img.src = pageImageUrl(p);
+      return img;
+    });
+    return () => {
+      for (const img of warm) img.onload = null;
+    };
+  }, [pageNo]);
   // الصفحة بتتملا لأقصى حد ممكن من غير ما تتقص: بنحسب المقياس من العرض والطول المتاحين
   const scale = Math.max(0.1, Math.min(maxWidth / MUSHAF_PAGE_W, maxHeight / MUSHAF_PAGE_H));
   const width = Math.round(MUSHAF_PAGE_W * scale);
