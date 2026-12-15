@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { MushafImagePage } from './MushafImagePage';
-import { MUSHAF_PAGE_H, MUSHAF_PAGE_W, MUSHAF_TOTAL_PAGES } from './lib/mushafPages';
+import { MUSHAF_TOTAL_PAGES } from './lib/mushafPages';
 import { pageOfAyah, toArabicDigits } from './lib/quran';
 import SURAHS from './data/surahs.json';
 
@@ -17,8 +17,6 @@ export interface ReaderHeader {
   chip?: { label: string; onClick: () => void };
   action?: { label: string; onClick: () => void; disabled?: boolean };
 }
-
-const RATIO = MUSHAF_PAGE_W / MUSHAF_PAGE_H;
 
 /**
  * قارئ المصحف: الصفحة بتملا الشاشة كلها، والأدوات (رجوع، العنوان، الأسهم، الترس)
@@ -81,16 +79,15 @@ export function MushafReader({
   const chromeHidden = prefs.chrome === 'hidden';
   // الموبايل: الشريط العلوي والسفلي واخدين مساحتهم في الـCSS، فمش بنحجز تاني.
   // لما الأدوات تختفي الصفحة بتاخد الشاشة كلها.
-  const reserve = wide ? (chromeHidden ? 16 : 72) : chromeHidden ? 8 : 12;
+  // على الموبايل الأدوات واخدة مساحتها في الـCSS، فمفيش داعي نحجز تاني
+  const reserve = wide ? (chromeHidden ? 16 : 72) : 0;
   const availH = Math.max(240, box.h - reserve);
   // الموبايل: الصفحة بتاخد عرض الشاشة كله، وطولها على نسبة المصحف نفسها،
   // فمفيش مساحات سودة على الجناب. لو طولها زاد عن الشاشة بتتزحلق لتحت بدل ما تتصغّر.
   // اللابتوب: صفحة أو صفحتين بالطول المتاح.
-  const pageMaxW = box.w
-    ? (spread ? Math.min((box.w - 24) / 2, availH * RATIO) : wide ? Math.min(box.w, availH * RATIO) : box.w) * zoom
-    : 0;
-  // على الموبايل مفيش حد أقصى للطول: الصفحة بتاخد العرض كله وطولها على نسبتها
-  const pageMaxH = wide ? pageMaxW / RATIO : Number.POSITIVE_INFINITY;
+  // الصفحة بتاخد أكبر مقاس بيدخل في المساحة المتاحة، بنسبتها هي — القرار في MushafImagePage
+  const pageMaxW = box.w ? (spread ? (box.w - 24) / 2 : box.w) * zoom : 0;
+  const pageMaxH = availH * zoom;
 
   // ترتيب الصفحات المتقابلة: الزوجي على اليمين والفردي على الشمال، وصفحة ١ لوحدها
   const firstOfSpread = pageNo <= 1 ? 1 : pageNo % 2 === 0 ? pageNo : pageNo - 1;
