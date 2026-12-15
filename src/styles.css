@@ -2700,3 +2700,68 @@ textarea.input {
     transform: none;
   }
 }
+
+/* --- صف العادة: الاسم والحالة بيحكموا، والأوامر النادرة في قايمة --- */
+.habit-actions {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  flex: none;
+}
+
+.habit-actions .icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  color: var(--muted);
+}
+
+.habit-actions .icon-btn[aria-expanded='true'] {
+  background: var(--surface-3);
+  color: var(--ink);
+}
+
+.menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 19;
+}
+
+.habit-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  inset-inline-end: 0;
+  z-index: 20;
+  min-width: 148px;
+  padding: 4px;
+  display: grid;
+  gap: 1px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
+}
+
+.habit-menu button {
+  display: flex;
+  align-items: center;
+  text-align: start;
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-size: var(--t-2);
+  color: var(--ink-2);
+  background: transparent;
+}
+
+.habit-menu button:hover:not(:disabled) {
+  background: var(--surface-3);
+  color: var(--ink);
+}
+
+.habit-menu button:disabled {
+  opacity: 0.35;
+}
+
+.habit-menu .menu-danger {
+  color: var(--danger);
+}

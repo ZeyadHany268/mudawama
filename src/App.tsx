@@ -382,6 +382,7 @@ function HabitsScreen({ state, onEdit, onAdd, onMove, onArchive, onDelete }: {
   onMove: (h: Habit, d: -1 | 1) => void; onArchive: (h: Habit) => void; onDelete: (h: Habit) => void;
 }) {
   const habits = [...state.habits].sort((a, b) => a.sort - b.sort);
+  const [menu, setMenu] = useState<string | null>(null);
   return (
     <>
       <div className="hello">
@@ -389,7 +390,7 @@ function HabitsScreen({ state, onEdit, onAdd, onMove, onArchive, onDelete }: {
         <p>رتّبها، عدّل الأهداف، أو وقّف اللي مش محتاجه من غير ما تمسح تاريخه.</p>
       </div>
       <div className="habit-list">
-        {habits.map((h) => (
+        {habits.map((h, i) => (
           <div className="habit" key={h.id} data-done={false} style={{ opacity: h.archived ? 0.55 : 1 }}>
             <span className="habit-icon" style={{ color: h.color }}><Glyph name={h.icon} size={19} /></span>
             <span style={{ flex: 1, minWidth: 0 }}>
@@ -398,24 +399,29 @@ function HabitsScreen({ state, onEdit, onAdd, onMove, onArchive, onDelete }: {
                 {KIND_LABEL[h.kind]}{h.target > 1 ? <span className="num"> · {h.target} في اليوم</span> : null}{h.archived ? <span> · موقوفة</span> : null}
               </span>
             </span>
-            <div style={{ display: 'flex', gap: 4 }}>
-              <button className="icon-btn" onClick={() => onMove(h, -1)} aria-label="لأعلى">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 15l-6-6-6 6" /></svg>
-              </button>
-              <button className="icon-btn" onClick={() => onMove(h, 1)} aria-label="لأسفل">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 9l6 6 6-6" /></svg>
-              </button>
+            <div className="habit-actions">
               <button className="icon-btn" onClick={() => onEdit(h)} aria-label="تعديل">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
               </button>
-              <button className="icon-btn" onClick={() => onArchive(h)} aria-label={h.archived ? 'رجّعها' : 'وقّفها'}>
-                {h.archived
-                  ? <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M5 12h14" /></svg>
-                  : <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h10" /></svg>}
+              <button
+                className="icon-btn"
+                onClick={() => setMenu(menu === h.id ? null : h.id)}
+                aria-label="أوامر تانية"
+                aria-expanded={menu === h.id}
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" /></svg>
               </button>
-              <button className="icon-btn" onClick={() => onDelete(h)} aria-label="مسح" style={{ color: 'var(--danger)' }}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" /></svg>
-              </button>
+              {menu === h.id ? (
+                <>
+                  <div className="menu-backdrop" onClick={() => setMenu(null)} />
+                  <div className="habit-menu" role="menu">
+                    <button role="menuitem" disabled={i === 0} onClick={() => { setMenu(null); onMove(h, -1); }}>لأعلى</button>
+                    <button role="menuitem" disabled={i === habits.length - 1} onClick={() => { setMenu(null); onMove(h, 1); }}>لأسفل</button>
+                    <button role="menuitem" onClick={() => { setMenu(null); onArchive(h); }}>{h.archived ? 'رجّعها' : 'وقّفها'}</button>
+                    <button role="menuitem" className="menu-danger" onClick={() => { setMenu(null); onDelete(h); }}>مسح</button>
+                  </div>
+                </>
+              ) : null}
             </div>
           </div>
         ))}
