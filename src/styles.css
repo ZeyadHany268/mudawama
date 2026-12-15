@@ -2624,6 +2624,7 @@ textarea.input {
 
 /* --- الإجراء الأساسي بحجم محتواه، مش بعرض الكونتينر --- */
 .btn-inline {
+  display: inline-flex;
   width: auto;
   align-self: flex-start;
   padding-inline: var(--s-8);
