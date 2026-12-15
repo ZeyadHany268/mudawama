@@ -23,6 +23,7 @@ import { WirdPage } from './WirdPage';
 import { AdhkarPage } from './AdhkarPage';
 import { TasbeehPage } from './TasbeehPage';
 import { QiblaPage } from './QiblaPage';
+import { DailyCard } from './DailyCard';
 import { kindForHabit, type AdhkarKind } from './lib/adhkar';
 import { orderDay, fmtClock } from './lib/dayOrder';
 import { syncNativeReminders } from './lib/notify';
@@ -213,6 +214,8 @@ function TodayScreen({ state, onToggle, onBump, onOpen, onAdd, onAccount, onQuic
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
         ضيف عادة أو تاسك
       </button>
+
+      <DailyCard />
         </div>
       </div>
     </>

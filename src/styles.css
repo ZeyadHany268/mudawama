@@ -3134,3 +3134,97 @@ textarea.input {
   color: var(--muted);
   font-size: var(--t-2);
 }
+
+/* ============ آية وحديث اليوم ============ */
+.daily {
+  margin-top: var(--s-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: var(--s-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+}
+
+.daily-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+
+.daily-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.daily-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+  font-size: var(--t-1);
+  font-weight: 600;
+}
+
+.daily-chip--gold {
+  background: var(--gold-soft);
+  color: var(--gold);
+}
+
+.daily-ref {
+  color: var(--muted);
+  font-size: var(--t-1);
+}
+
+.daily-ayah {
+  margin: 0;
+  font-family: 'Amiri Quran', serif;
+  font-size: 1.3rem;
+  line-height: 2.1;
+  color: var(--ink);
+  text-align: center;
+}
+
+.daily-hadith {
+  margin: 0;
+  font-size: var(--t-3);
+  line-height: 1.95;
+  color: var(--ink-2);
+}
+
+.daily-hadith.is-clamped {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.daily-more {
+  align-self: flex-start;
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--brand-ink);
+  font-size: var(--t-2);
+  font-weight: 600;
+}
+
+.daily-source {
+  margin: 0;
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: var(--t-1);
+  line-height: 1.7;
+}
+
+.daily-source a {
+  color: var(--muted);
+  text-decoration: underline;
+}
