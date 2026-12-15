@@ -2070,7 +2070,7 @@ textarea.input {
 
 .mfr-stage-inner {
   min-height: 100%;
-  padding: 52px 0 56px;
+  padding: 52px 0 68px;
   box-sizing: border-box;
   display: flex;
   align-items: center;
@@ -2259,24 +2259,19 @@ textarea.input {
   opacity: 0.35;
 }
 
+/* جير الإعدادات جوه الشريط العلوي جنب رقم الصفحة — مش فوق نص الصفحة */
 .mfr-gear {
-  position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: calc(12px + env(safe-area-inset-bottom));
-  z-index: 46;
-  width: 44px;
-  height: 44px;
+  position: static;
+  flex: none;
+  width: 34px;
+  height: 34px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--brand) 40%, transparent);
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--brand) 28%, var(--line));
+  background: transparent;
   color: var(--brand-ink);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  box-shadow: var(--shadow);
 }
 
 .mfr-sheet-wrap {
