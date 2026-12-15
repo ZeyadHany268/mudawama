@@ -134,7 +134,11 @@ export function mushafPage(n: number): Promise<MushafPage> {
 
 export function toArabicDigits(n: number | string): string {
   const map = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
-  return String(n).split('').map((d) => map[Number(d)] ?? d).join('');
+  // الحروف اللي مش أرقام تفضل زي ما هي: Number(' ') بيرجع ٠، فالمسافة كانت بتتحول لصفر.
+  return String(n)
+    .split('')
+    .map((d) => (d >= '0' && d <= '9' ? map[Number(d)] : d))
+    .join('');
 }
 
 const MARKS_RE = /[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/;
