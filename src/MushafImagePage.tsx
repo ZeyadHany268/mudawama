@@ -72,13 +72,14 @@ export function MushafImagePage({
       for (const img of warm) img.onload = null;
     };
   }, [pageNo]);
-  // الصفحة بتتملا لأقصى حد ممكن من غير ما تتقص: بنحسب المقياس من العرض والطول المتاحين
+  // الطول زي ما هو بالظبط (بيتحدد بالمساحة المتاحة)، والعرض بياخد عرض الشاشة كله:
+  // يعني الصورة بتتوسّع أفقيًا بس، فمفيش فراغ على الجناب ومفيش سكرول.
   const scale = Math.max(0.1, Math.min(maxWidth / MUSHAF_PAGE_W, maxHeight / MUSHAF_PAGE_H));
-  const width = Math.round(MUSHAF_PAGE_W * scale);
   const height = Math.round(MUSHAF_PAGE_H * scale);
+  const width = Math.round(maxWidth);
 
   return (
-    <div className={`mfp mfp--${tone}`} style={{ width, height }} onContextMenu={(e) => e.preventDefault()}>
+    <div className={`mfp mfp--${tone} mfp--stretch`} style={{ width, height }} onContextMenu={(e) => e.preventDefault()}>
       <img className="mfp-img" src={url} alt={`صفحة ${pageNo} من المصحف`} decoding="async" />
       {boxes ? (
         <svg className="mfp-hit" viewBox={`0 0 ${MUSHAF_PAGE_W} ${MUSHAF_PAGE_H}`} preserveAspectRatio="none">

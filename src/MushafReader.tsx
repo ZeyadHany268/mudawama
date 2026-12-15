@@ -86,8 +86,9 @@ export function MushafReader({
   // موبايل: العرض كامل (وبتتزحلق لتحت). لابتوب: صفحة أو صفحتين بالطول.
   // الصفحة بتتقاس على الطول المتاح كمان، مش العرض بس: على الموبايل كده بتدخل
   // الشاشة كلها من غير أي سكرول، وبتفضل بنسبة المصحف ١:٢.٤٢
-  const pageMaxW = box.w ? (spread ? Math.min((box.w - 24) / 2, availH * RATIO) : Math.min(box.w, availH * RATIO)) * zoom : 0;
-  const pageMaxH = pageMaxW / RATIO;
+  // الموبايل: العرض بعرض الشاشة كله، والطول زي ما هو — الجنبين بس هما اللي بيتمدّوا.
+  const pageMaxW = box.w ? (spread ? Math.min((box.w - 24) / 2, availH * RATIO) : box.w) * zoom : 0;
+  const pageMaxH = spread ? pageMaxW / RATIO : availH * zoom;
 
   // ترتيب الصفحات المتقابلة: الزوجي على اليمين والفردي على الشمال، وصفحة ١ لوحدها
   const firstOfSpread = pageNo <= 1 ? 1 : pageNo % 2 === 0 ? pageNo : pageNo - 1;

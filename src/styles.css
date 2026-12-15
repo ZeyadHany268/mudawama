@@ -2228,6 +2228,11 @@ textarea.input {
   filter: invert(1) sepia(0.14) brightness(1.02);
 }
 
+/* الجنبين ممدودين لحد عرض الشاشة: الصورة بتتوسّع أفقيًا بس، والطول زي ما هو */
+.mfp--stretch .mfp-img {
+  object-fit: fill;
+}
+
 .mfp-hit {
   position: absolute;
   inset: 0;
