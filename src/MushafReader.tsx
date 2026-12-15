@@ -33,7 +33,8 @@ export function MushafReader({
   onToast,
   header,
   notice,
-  onViewChange
+  onViewChange,
+  variant
 }: {
   pageNo: number;
   onPage: (n: number) => void;
@@ -44,6 +45,7 @@ export function MushafReader({
   header?: ReaderHeader;
   notice?: string;
   onViewChange?: (view: 'mushaf' | 'plain') => void;
+  variant?: 'wird';
 }) {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
@@ -111,7 +113,7 @@ export function MushafReader({
   };
 
   return (
-    <div className={chromeHidden ? 'mfr mfr--full chrome-hidden' : 'mfr mfr--full'}>
+    <div className={`mfr mfr--full${variant ? ` mfr--${variant}` : ''}${chromeHidden ? ' chrome-hidden' : ''}`}>
       <div
         className="mfr-stage"
         ref={stageRef}

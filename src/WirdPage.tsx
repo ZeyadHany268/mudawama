@@ -59,6 +59,7 @@ export function WirdPage({ state, onBack, onDone }: {
       }
       onToast={setToast}
       notice={toast || undefined}
+      variant="wird"
       header={{
         title: 'ورد القرآن',
         sub: allRead

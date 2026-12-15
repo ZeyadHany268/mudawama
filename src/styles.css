@@ -2174,6 +2174,21 @@ textarea.input {
   border: 1px solid color-mix(in srgb, var(--gold) 22%, transparent);
 }
 
+/* الورد: الصفحة بتتقري كصفحة ورق مستندة على السطح — ظل ناعم وحافة هادية، من غير دهبي */
+.mfr--wird .mfp {
+  border-color: var(--line-strong);
+  box-shadow:
+    0 2px 6px -3px rgba(0, 0, 0, 0.45),
+    0 24px 56px -26px rgba(0, 0, 0, 0.7);
+}
+
+[data-theme='light'] .mfr--wird .mfp {
+  border-color: #d9d2c0;
+  box-shadow:
+    0 1px 2px -1px rgba(12, 18, 16, 0.12),
+    0 18px 40px -24px rgba(12, 18, 16, 0.35);
+}
+
 .mfp-img {
   position: absolute;
   inset: 0;
