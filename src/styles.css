@@ -2720,6 +2720,11 @@ textarea.input {
     padding: 0;
   }
 
+  /* لما الأدوات تختفي، الصفحة بتاخد الشاشة كلها */
+  .mfr--full.chrome-hidden .mfr-stage {
+    inset: 0;
+  }
+
   .mfr-bottom {
     display: flex;
     position: fixed;
