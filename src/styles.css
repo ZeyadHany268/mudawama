@@ -2569,3 +2569,55 @@ textarea.input {
 .today-main .section + .section {
   margin-top: var(--s-8);
 }
+
+/* --- الأزرار: مفيش توهّج ولا تدرّج --- */
+.btn-primary,
+.btn-primary:hover:not(:disabled) {
+  background: var(--brand);
+  box-shadow: none;
+  filter: none;
+  border: 1px solid transparent;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--brand) 88%, #000);
+}
+
+.btn-block {
+  height: 46px;
+}
+
+/* --- الإعدادات: أقسام أهدى --- */
+.field-label {
+  font-size: var(--t-2);
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.seg {
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  padding: 3px;
+}
+
+.seg button {
+  border-radius: var(--r-sm);
+  font-size: var(--t-2);
+  font-weight: 400;
+  min-height: 34px;
+}
+
+.seg button[aria-pressed='true'] {
+  font-weight: 600;
+  background: var(--surface-3);
+  color: var(--ink);
+}
+
+/* --- الداشبورد: الكروت الداخلية سطح واحد أخف --- */
+.stat,
+.review-cell {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
