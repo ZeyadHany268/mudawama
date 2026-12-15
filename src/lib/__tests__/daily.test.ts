@@ -13,7 +13,7 @@ describe('the daily cards', () => {
     for (const a of DAILY_AYAHS) {
       expect(a.surah).toBeGreaterThan(0);
       expect(a.ayah).toBeGreaterThan(0);
-      expect(a.surahName.length).toBeGreaterThan(2);
+      expect(a.surahName.length).toBeGreaterThanOrEqual(2); // «طه» اسم سورة من حرفين
       expect(a.text.length).toBeGreaterThan(10);
       expect(ARABIC.test(a.text)).toBe(true);
     }
