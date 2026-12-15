@@ -879,21 +879,24 @@ button {
   pointer-events: none;
 }
 
+/* على اللابتوب الشريط بيرسى على حرف الشاشة بدل ما يعوم فوق الصفوف:
+   الصفوف بتمر تحته وهو مشفاف، فمفيش إحساس إن حد رامي كنترول فوق ليستة */
 @media (min-width: 900px) {
   .tabbar {
-    inset-inline: auto;
-    /* توسيط فعلي: في RTL كان inset-inline-start بيحط الشريط شمال النص */
-    left: 50%;
-    right: auto;
-    bottom: var(--s-5);
-    transform: translateX(-50%);
+    inset-inline: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    transform: none;
     width: auto;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    padding: var(--s-1);
-    box-shadow: var(--shadow-pop);
-    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    border: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+    padding: var(--s-2) var(--s-3);
+    box-shadow: none;
+    background: color-mix(in srgb, var(--bg) 97%, transparent);
   }
+  .tabbar-inner { max-width: 520px; }
   .tabbar-inner { max-width: none; }
   .tabbar::before { display: none; }
 }

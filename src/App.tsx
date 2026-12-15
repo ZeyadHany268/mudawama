@@ -177,7 +177,7 @@ function TodayScreen({ state, onToggle, onBump, onOpen, onAdd, onAccount, onQuic
         <Ring pct={stat.pct} done={stat.done} total={stat.total} />
         <div className="hero-copy">
           <div className="hero-title">
-            {allDone ? 'اليوم كامل ✓' : `فاضل ${toArabicDigits(stat.total - stat.done)} من ${toArabicDigits(stat.total)}`}
+            {allDone ? 'اليوم كامل ✓' : `لسه فاضل ${toArabicDigits(stat.total - stat.done)}`}
           </div>
           <div className="hero-sub">
             {allDone ? 'خلّصت كل حاجة النهاردة.' : 'كمّل اللي فاضل، والباقي بيبان في الداشبورد.'}
@@ -199,7 +199,6 @@ function TodayScreen({ state, onToggle, onBump, onOpen, onAdd, onAccount, onQuic
       <section className="section">
         <div className="section-head">
           <h2 className="section-title">يومك بالترتيب</h2>
-          <span className="section-count num">{`${toArabicDigits(stat.done)} من ${toArabicDigits(stat.total)}`}</span>
         </div>
         <div className="habit-list two">
           {day.map(({ habit, at }) => (
