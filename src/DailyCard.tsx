@@ -28,14 +28,6 @@ export function DailyCard() {
         </button>
       </div>
 
-      <p className="daily-source">
-        الآية بالرسم العثماني من <a href="https://api.alquran.cloud" target="_blank" rel="noreferrer noopener">api.alquran.cloud</a>
-        {' '}· الحديث من{' '}
-        <a href={hadith.source} target="_blank" rel="noreferrer noopener">
-          sunnah.com
-        </a>{' '}
-        (الحديث {toArabicDigits(hadith.n)})
-      </p>
     </section>
   );
 }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ADHKAR, creditFor, setLabel, type AdhkarKind } from './lib/adhkar';
+import { ADHKAR, setLabel, type AdhkarKind } from './lib/adhkar';
 import { getMeta, setMeta } from './lib/db';
 import { todayKey } from './lib/dates';
 import { toArabicDigits } from './lib/quran';
@@ -88,8 +88,6 @@ export function AdhkarPage({
           );
         })}
       </div>
-
-      <p className="hint adhkar-credit">المصدر: {creditFor(kind)} — النص منقول زي ما هو.</p>
 
       <div className="adhkar-bar">
         <button className="btn btn-primary btn-block" onClick={onDone}>

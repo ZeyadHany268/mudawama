@@ -2073,7 +2073,12 @@ textarea.input {
 
 .mfr--full {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  /* dvh = الطول اللي باين فعلاً، فالصفحة بتتقاس على الشاشة من غير شريط المتصفح */
+  height: 100vh;
+  height: 100dvh;
   z-index: 50;
   background: var(--bg);
 }

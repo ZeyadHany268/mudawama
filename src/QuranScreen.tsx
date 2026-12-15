@@ -33,10 +33,14 @@ export function QuranScreen({ state, onToast, jumpTo, onJumpDone }: { state: App
   // صفحة المصحف متقفولة دلوقتي لحد ما تظبيط السطور يخلص؛ القراءة العادية هي الافتراضي.
   const view = state.settings.quranView ?? 'mushaf';
 
-  // آخر صفحة كان واقف عليها — بتفتح لوحدها أول ما يدخل القرآن
+  // آخر صفحة كان واقف عليها — بتفتح لوحدها أول ما يدخل القرآن.
+  // لو محفوظش صفحة صريحة، بنرجع لصفحة الورد اللي هو واقف عندها.
   useEffect(() => {
     if (!state.ready) return;
-    if (pageNo === null && state.settings.quranPage) setPageNo(state.settings.quranPage);
+    if (pageNo !== null) return;
+    const saved = state.settings.quranPage && state.settings.quranPage > 1 ? state.settings.quranPage : null;
+    const fromWird = state.settings.quran?.page && state.settings.quran.page > 1 ? state.settings.quran.page : null;
+    setPageNo(saved ?? fromWird ?? 1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.ready]);
 
