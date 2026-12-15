@@ -250,6 +250,24 @@ function InsightsScreen({ state }: { state: AppState }) {
 
   if (!habits.length) return <div className="empty">ضيف عادة الأول عشان تشوف التحليل.</div>;
 
+  // مفيش ولا تسجيل: مبنقولش عنه حاجة. لا أقوى يوم ولا أضعف عادة ولا نسبة —
+  // الصفحة بتعرض نفسها فاضية بدل ما تخترع سلوك مش موجود.
+  if (!hasData) {
+    return (
+      <>
+        <div className="hello">
+          <h1>الداشبورد</h1>
+          <p>كل رقم محسوب من تسجيلاتك، مفيش تقديرات.</p>
+        </div>
+        <div className="card empty-first">
+          <p className="empty-first-title">لسه مفيش تسجيلات.</p>
+          <p className="hint">أول ما تعلّم أول عادة النهاردة، السلسلة والنسب والتحليل هيبدأوا يظهروا هنا.</p>
+        </div>
+        <div className="mt-4"><Heatmap days={days84} /></div>
+      </>
+    );
+  }
+
   return (
     <>
       <div className="hello">

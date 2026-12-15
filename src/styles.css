@@ -1932,6 +1932,18 @@ textarea.input {
   align-items: start;
 }
 
+/* الداشبورد فاضية: بطاقة واحدة بتقول الحقيقة، مش أرقام مبنية على لا شيء */
+.empty-first {
+  padding: var(--s-6);
+  text-align: center;
+}
+
+.empty-first-title {
+  font-size: var(--t-4);
+  font-weight: 600;
+  margin-bottom: var(--s-2);
+}
+
 .today-side,
 .today-main {
   min-width: 0;
