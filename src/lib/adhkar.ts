@@ -1,6 +1,7 @@
 import data from '../data/adhkar.json';
+import afterPrayer from '../data/after-prayer.json';
 
-export type AdhkarKind = 'morning' | 'evening';
+export type AdhkarKind = 'morning' | 'evening' | 'afterPrayer';
 
 export interface Dhikr {
   id: number;
@@ -11,7 +12,14 @@ export interface Dhikr {
 
 export const ADHKAR: Record<AdhkarKind, Dhikr[]> = {
   morning: data.morning as Dhikr[],
-  evening: data.evening as Dhikr[]
+  evening: data.evening as Dhikr[],
+  // حصن المسلم، باب ٢٥ — النص بالحرف، والإحالة زي ما هي (حديث برقمه أو الباب نفسه)
+  afterPrayer: afterPrayer.items.map((i) => ({
+    id: i.id,
+    text: i.text,
+    count: i.count,
+    source: i.citation
+  }))
 };
 
 export const ADHKAR_SOURCE = data.source;
@@ -21,5 +29,7 @@ export function kindForHabit(name: string): AdhkarKind {
 }
 
 export function setLabel(kind: AdhkarKind): string {
-  return kind === 'morning' ? 'أذكار الصباح' : 'أذكار المساء';
+  if (kind === 'morning') return 'أذكار الصباح';
+  if (kind === 'evening') return 'أذكار المساء';
+  return 'أذكار بعد الصلاة';
 }

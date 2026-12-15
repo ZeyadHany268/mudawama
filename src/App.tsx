@@ -169,6 +169,12 @@ function TodayScreen({ state, onToggle, onBump, onOpen, onAdd, onAccount, onQuic
         <div className="today-side">
       <PrayerCard state={state} onToast={() => undefined} />
 
+      <button className="after-prayer-link" type="button" onClick={() => navigate('#/adhkar/afterPrayer')}>
+        <Glyph name="moon" size={14} />
+        أذكار بعد الصلاة
+        <span className="after-prayer-count num">{toArabicDigits(8)}</span>
+      </button>
+
       {!sync.signedInEmail() ? (
         <button className="account-banner" onClick={onAccount} type="button">
           <span>سجل دخولك عشان بياناتك تتحفظ دايماً</span>
@@ -1103,7 +1109,7 @@ export default function App() {
     );
   }
 
-  const routeMatch = /^#\/adhkar\/(morning|evening)(?:\?habit=([^&]+))?$/.exec(route);
+  const routeMatch = /^#\/adhkar\/(morning|evening|afterPrayer)(?:\?habit=([^&]+))?$/.exec(route);
   if (routeMatch) {
     const kind = routeMatch[1] as AdhkarKind;
     const habitId = routeMatch[2] ? decodeURIComponent(routeMatch[2]) : null;
