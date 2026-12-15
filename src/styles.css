@@ -2631,30 +2631,26 @@ textarea.input {
 }
 
 /* ============================================================
-   اللحظة المميزة: هالة اليوم في الهيرو
-   قوّتها = نسبة إنجاز اليوم. صفر في الصبح، هالة كاملة آخر اليوم.
+   اللحظة المميزة: الحلقة بتنوّر بقدر اليوم
+   مش توهّج عشوائي — النور مربوط بنسبة الإنجاز نفسها.
    ============================================================ */
-.hero {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-}
+.hero { position: relative; }
 
-.hero::after {
+.ring::before {
   content: '';
-  display: block;
   position: absolute;
-  inset-block-start: -55%;
-  inset-inline-start: -25%;
-  width: 75%;
-  height: 220%;
-  background: radial-gradient(closest-side, var(--brand), transparent 72%);
-  opacity: calc(0.05 + var(--done, 0) * 0.0026);
-  transition: opacity 700ms ease;
+  inset: -18%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--brand) calc(var(--done, 0) * 0.55%), transparent), transparent 72%);
   pointer-events: none;
-  z-index: -1;
+  transition: background 700ms ease;
 }
 
-.hero[data-complete='true']::after {
-  opacity: 0.34;
+.ring circle:last-of-type {
+  filter:
+    drop-shadow(0 0 5px color-mix(in srgb, var(--brand) calc(var(--done, 0) * 0.9%), transparent))
+    drop-shadow(0 0 16px color-mix(in srgb, var(--brand) calc(var(--done, 0) * 0.5%), transparent));
+  transition: filter 700ms ease;
 }
+
+.hero[data-complete='true'] .ring::before { inset: -26%; }
