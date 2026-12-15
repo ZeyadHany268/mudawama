@@ -15,7 +15,10 @@ function shift(date: Date, minutes: number): Date {
   return new Date(date.getTime() + minutes * 60000);
 }
 
-export type ReminderResult = 'native' | 'web' | 'denied' | 'error';
+export type ReminderResult = 'native' | 'web' | 'denied' | 'error' | 'inexact';
+
+/** أسبوعين قدام لكل الصلوات والتنبيهات. */
+const DAYS_AHEAD = 14;
 
 const CHANNEL = 'adhan';
 const HEADS_UP_CHANNEL = 'adhan-soon';
@@ -53,9 +56,9 @@ export async function syncNativeReminders(prefs: PrayerPrefs): Promise<ReminderR
       const asked = await LocalNotifications.requestPermissions();
       if (asked.display !== 'granted') return 'denied';
     }
-    // بنلغي كل اللي ممكن يكون اتجدول: ٧ أيام × (الصلاة + التنبيه اللي قبلها) + الأذكار والورد
+    // بنلغي كل اللي ممكن يكون اتجدول: أسبوعين × (الصلاة + التنبيه اللي قبلها) + الأذكار والورد
     const allIds: number[] = [];
-    for (let day = 0; day < 7; day++) {
+    for (let day = 0; day < DAYS_AHEAD; day++) {
       for (const id of Object.values(IDS)) {
         allIds.push(id + day * 100);
         allIds.push(id + day * 100 + 50);
@@ -72,11 +75,13 @@ export async function syncNativeReminders(prefs: PrayerPrefs): Promise<ReminderR
       title: string;
       body: string;
       schedule: { at: Date; allowWhileIdle?: boolean };
+      isExactNotification?: boolean;
       channelId?: string;
       smallIcon?: string;
     }[] = [];
-    // أسبوع كامل قدام، عشان لو مفتحش التطبيق كام يوم الإشعارات ماتقفش
-    for (let day = 0; day < 7; day++) {
+    // أسبوعين قدام، عشان لو مفتحش التطبيق كام يوم الإشعارات ماتقفش.
+    // أندرويد بيسمح بـ٥٠٠ منبه للتطبيق، و١٤ يوم × ١٣ إشعار = ١٨٢، ففي مساحة أمان.
+    for (let day = 0; day < DAYS_AHEAD; day++) {
       const d = new Date();
       d.setDate(d.getDate() + day);
       const key = dayKey(d);
@@ -138,7 +143,12 @@ export async function syncNativeReminders(prefs: PrayerPrefs): Promise<ReminderR
       }
     }
     if (notifications.length === 0) return 'native';
-    await LocalNotifications.schedule({ notifications });
+    // isExactNotification: منبه دقيق، مش تقريبي — الأذان ما ينفعش يتأخر
+    const res = await LocalNotifications.schedule({
+      notifications: notifications.map((n) => ({ ...n, isExactNotification: true }))
+    });
+    // لو أندرويد رفض المنبه الدقيق (إذن مقفول) بيرجع تحذير — بنبلّغ بيه بدل ما نتظاهر بالنجاح
+    if (res && (res as { warning?: unknown }).warning) return 'inexact';
     return 'native';
   } catch {
     return 'error';

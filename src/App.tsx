@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
-import { hasNotifyDiag, notifyStatus, notifyTest, openNotifySettings, type NotifyStatus } from './lib/notifyDiag';
+import { askExactAlarms, hasNotifyDiag, notifyStatus, notifyTest, openNotifySettings, type NotifyStatus } from './lib/notifyDiag';
 import { cachedPageCount, downloadAllPages, MUSHAF_ALL_BYTES, MUSHAF_TOTAL_PAGES } from './lib/mushafPages';
 import { toArabicDigits } from './lib/quran';
 import {
@@ -15,6 +15,7 @@ import { arabicDate, greeting, hijriDate, todayKey, WEEK_LABEL, WEEK_SHORT } fro
 import { KIND_COLOR, KIND_ONE, KINDS, type Habit, type HabitKind } from './lib/types';
 import { Bars, Check, Heatmap, IconBook, IconChart, IconGear, IconList, IconToday, Ring, Sheet, Spark, Toast } from './components';
 import { Glyph, GLYPH_KEYS } from './Glyph';
+import { QiblaIcon, TasbeehIcon } from './TopIcons';
 import * as sync from './lib/sync';
 import { BACKEND } from './lib/config';
 import { PrayerCard } from './PrayerCard';
@@ -34,8 +35,33 @@ import { timingsFor, type DayTimes } from './lib/prayer';
 
 type Tab = 'today' | 'quran' | 'insights' | 'habits' | 'settings';
 
+const TAB_ORDER: Tab[] = ['today', 'quran', 'insights', 'habits', 'settings'];
+
+/** كل تاب ليه مسار في العنوان، فزرار الرجوع في الفون بيمشي على ستاك التابات. */
+const TAB_HASH: Record<Tab, string> = {
+  today: HOME_HASH,
+  quran: '#/quran',
+  insights: '#/insights',
+  habits: '#/habits',
+  settings: '#/settings'
+};
+
+function tabFromHash(hash: string): Tab | null {
+  const m = /^#\/(today|quran|insights|habits|settings)\/?$/.exec((hash || '').split('?')[0]);
+  if (m) return m[1] as Tab;
+  if (hash === '' || hash === '#' || hash === '#/') return 'today';
+  return null;
+}
+
 function navigate(hash: string) {
-  if (window.location.hash !== hash) window.location.hash = hash;
+  if (window.location.hash === hash) return;
+  window.location.hash = hash;
+  // بنعلّم المدخل الجديد إنه شاشة فرعية، فالرجوع يرجع للتاب اللي كان مفتوح
+  try {
+    window.history.replaceState({ ...(window.history.state ?? {}), sub: true }, '', hash);
+  } catch {
+    /* مش مشكلة: الرجوع هيرجع بالمسار */
+  }
 }
 
 /**
@@ -43,13 +69,18 @@ function navigate(hash: string) {
  * (زي ما بيحصل لما المتصفح يفتح آخر صفحة كانت مفتوحة)، فبنروح للنهاردة بالمسار.
  */
 function goHome() {
-  if (window.location.hash === HOME_HASH) return;
+  const st = window.history.state as { sub?: boolean; tab?: Tab } | null;
+  // لو الشاشة دي اتفتحت من تاب، الرجوع بالتاريخ بيرجّع التاب زي ما كان
+  if (st?.sub && window.history.length > 1) {
+    window.history.back();
+    return;
+  }
+  const back = st?.tab ? TAB_HASH[st.tab] : HOME_HASH;
+  if (window.location.hash === back) return;
   try {
-    // replace مش push: الشاشة الفرعية ما تفضلش في تاريخ التنقّل، فزرار الرجوع
-    // بتاع الموبايل ما يرجّعهاش تاني
-    window.location.replace(HOME_HASH);
+    window.location.replace(back);
   } catch {
-    window.location.hash = HOME_HASH;
+    window.location.hash = back;
   }
 }
 
@@ -777,6 +808,18 @@ function NotifyDiagCard({ onToast }: { onToast: (m: string) => void }) {
         {row('إذن الإشعارات', st?.notifications)}
         {row('الأذونات الدقيقة (exact alarms)', st?.exact)}
         {row('قناة الأذان', st?.channel)}
+        {st && st.exact === false ? (
+          <button
+            className="btn btn-primary btn-block mt-3"
+            onClick={async () => {
+              await askExactAlarms();
+              refresh();
+              onToast('رجّع للإعدادات دي لو الإذن لسه مقفول');
+            }}
+          >
+            افتح إذن المنبهات الدقيقة
+          </button>
+        ) : null}
         <button className="btn btn-ghost btn-block mt-3" onClick={() => void run()} disabled={busy}>
           {busy ? 'بيتبعت…' : 'جرّب إشعار'}
         </button>
@@ -1014,11 +1057,61 @@ function WelcomeScreen({ state, onToast }: { state: AppState; onToast: (m: strin
 export default function App() {
   const state = useStore();
   const route = useHashRoute();
-  const [tab, setTab] = useState<Tab>('today');
+  const [tab, setTabState] = useState<Tab>(() => tabFromHash(window.location.hash) ?? 'today');
+  const tabRef = useRef(tab);
+  tabRef.current = tab;
+
+  // التنقّل بين التابات بيدخل في تاريخ المتصفح، فزرار الرجوع في الفون بيرجع
+  // للتاب اللي قبله واحد ورا التاني بدل ما يقفل التطبيق.
+  const setTab = (id: Tab) => {
+    if (id === tabRef.current) return;
+    tabRef.current = id;
+    setTabState(id);
+    try {
+      window.history.pushState({ tab: id }, '', TAB_HASH[id]);
+    } catch {
+      window.location.hash = TAB_HASH[id];
+    }
+  };
+
+  useEffect(() => {
+    // أول مدخل في التاريخ لازم يبقى معاه التاب الحالي، عشان أول رجوع يلاقي حاجة
+    if (typeof window.history.state?.tab !== 'string') {
+      try {
+        window.history.replaceState(
+          { ...(window.history.state ?? {}), tab: tabRef.current },
+          '',
+          window.location.hash || TAB_HASH[tabRef.current]
+        );
+      } catch {
+        /* تجاهل */
+      }
+    }
+    const sync = () => {
+      const st = window.history.state as { tab?: Tab } | null;
+      if (st && typeof st.tab === 'string' && TAB_ORDER.includes(st.tab)) {
+        tabRef.current = st.tab;
+        setTabState(st.tab);
+        return;
+      }
+      const fromHash = tabFromHash(window.location.hash);
+      if (fromHash) {
+        tabRef.current = fromHash;
+        setTabState(fromHash);
+      }
+    };
+    window.addEventListener('popstate', sync);
+    window.addEventListener('hashchange', sync);
+    return () => {
+      window.removeEventListener('popstate', sync);
+      window.removeEventListener('hashchange', sync);
+    };
+  }, []);
   const [editor, setEditor] = useState<{ open: boolean; habit: Habit | null }>({ open: false, habit: null });
   const [detail, setDetail] = useState<Habit | null>(null);
   const [quranJump, setQuranJump] = useState<number | null>(null);
   const [toast, setToast] = useState<{ msg: string; undo?: () => void } | null>(null);
+  const warnedInexact = useRef(false);
 
   useEffect(() => {
     void initStore().then(() => sync.initAutoSync());
@@ -1044,7 +1137,14 @@ export default function App() {
   // إشعارات حقيقية على أندرويد: بنعيد الجدولة كل مرة التطبيق يفتح، فالتوقيت يفضل مطابق للمواقيت.
   useEffect(() => {
     if (!state.settings.welcomed) return;
-    void syncNativeReminders(state.settings.prayer);
+    void syncNativeReminders(state.settings.prayer).then((r) => {
+      // أندرويد بيرفض المنبه الدقيق لو الإذن مقفول، والأذان ساعتها ممكن يتأخر
+      if (r === 'inexact' && !warnedInexact.current) {
+        warnedInexact.current = true;
+        showToast('إذن المنبهات الدقيقة مقفول — الأذان ممكن يتأخر. صلّحه من الإعدادات');
+      }
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.settings.welcomed, state.settings.prayer]);
 
   useEffect(() => {
@@ -1155,22 +1255,11 @@ export default function App() {
         <span className="brand"><span className="brand-mark">م</span> مُداومة</span>
         <span className="topbar-right">
           <button className="topbar-tasbeeh" onClick={() => navigate('#/qibla')} aria-label="القبلة">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="12" r="9" />
-              <path d="M12 3v3M12 18v3M3 12h3M18 12h3" />
-              <path d="M15.5 8.5l-2 5-5 2 2-5z" />
-            </svg>
+            <QiblaIcon size={17} />
             <span>القبلة</span>
           </button>
           <button className="topbar-tasbeeh" onClick={() => navigate('#/tasbeeh')} aria-label="السبحة">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-              <circle cx="12" cy="5" r="2.2" />
-              <circle cx="6.2" cy="9.4" r="2.2" />
-              <circle cx="17.8" cy="9.4" r="2.2" />
-              <circle cx="4.4" cy="15.6" r="2.2" />
-              <circle cx="19.6" cy="15.6" r="2.2" />
-              <path d="M12 7.2v3.4M8 11l1.6 2.6M16 11l-1.6 2.6" />
-            </svg>
+            <TasbeehIcon size={17} />
             <span>السبحة</span>
           </button>
           <span className="topbar-meta">{arabicDate(new Date()).split('،')[0]}</span>

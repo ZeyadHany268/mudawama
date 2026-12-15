@@ -53,6 +53,7 @@ export function MushafReader({
   const [pageDraft, setPageDraft] = useState('');
   const [ayahDraft, setAyahDraft] = useState('');
   const touchX = useRef<number | null>(null);
+  const touchY = useRef<number | null>(null);
   const suppressTap = useRef(false);
 
   useLayoutEffect(() => {
@@ -132,17 +133,28 @@ export function MushafReader({
         }}
         onTouchStart={(e) => {
           touchX.current = e.touches[0]?.clientX ?? null;
+          touchY.current = e.touches[0]?.clientY ?? null;
           suppressTap.current = false;
         }}
         onTouchEnd={(e) => {
-          const start = touchX.current;
-          const end = e.changedTouches[0]?.clientX ?? null;
+          const startX = touchX.current;
+          const startY = touchY.current;
+          const endX = e.changedTouches[0]?.clientX ?? null;
+          const endY = e.changedTouches[0]?.clientY ?? null;
           touchX.current = null;
-          if (start === null || end === null) return;
-          const dx = end - start;
-          if (Math.abs(dx) < 55) return;
+          touchY.current = null;
+          if (startX === null || endX === null) return;
+          const dx = endX - startX;
+          const dy = startY !== null && endY !== null ? endY - startY : 0;
+          // سحب بالعرض بس: السحب من الشمال لليمين بيروح للصفحة اللي بعدها،
+          // والسحب العكسي بيرجع لللي قبلها. السحب بالطول مش بيقلّب.
+          if (Math.abs(dx) < 45 || Math.abs(dy) > Math.abs(dx)) return;
           suppressTap.current = true;
-          goPage(dx < 0 ? pageNo + step : pageNo - step);
+          // بنبلع الضغطة اللي بتيجي بعد السحب بس، مش أي دوسة بعدها
+          window.setTimeout(() => {
+            suppressTap.current = false;
+          }, 350);
+          goPage(dx > 0 ? pageNo + step : pageNo - step);
         }}
       >
         <div className="mfr-stage-inner">
