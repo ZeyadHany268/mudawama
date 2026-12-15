@@ -2621,3 +2621,40 @@ textarea.input {
   border: 1px solid var(--line);
   border-radius: var(--r-md);
 }
+
+/* --- الإجراء الأساسي بحجم محتواه، مش بعرض الكونتينر --- */
+.btn-inline {
+  width: auto;
+  align-self: flex-start;
+  padding-inline: var(--s-8);
+  min-height: 44px;
+}
+
+/* ============================================================
+   اللحظة المميزة: هالة اليوم في الهيرو
+   قوّتها = نسبة إنجاز اليوم. صفر في الصبح، هالة كاملة آخر اليوم.
+   ============================================================ */
+.hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.hero::after {
+  content: '';
+  display: block;
+  position: absolute;
+  inset-block-start: -55%;
+  inset-inline-start: -25%;
+  width: 75%;
+  height: 220%;
+  background: radial-gradient(closest-side, var(--brand), transparent 72%);
+  opacity: calc(0.05 + var(--done, 0) * 0.0026);
+  transition: opacity 700ms ease;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.hero[data-complete='true']::after {
+  opacity: 0.34;
+}

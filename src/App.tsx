@@ -173,7 +173,7 @@ function TodayScreen({ state, onToggle, onBump, onOpen, onAdd, onAccount, onQuic
         </button>
       ) : null}
 
-      <div className="card hero" data-complete={allDone}>
+      <div className="card hero" data-complete={allDone} style={{ ["--done" as string]: stat.pct }}>
         <Ring pct={stat.pct} done={stat.done} total={stat.total} />
         <div className="hero-copy">
           <div className="hero-title">
@@ -583,7 +583,7 @@ function AuthForm({ state, onToast, autoFocusEmail }: { state: AppState; onToast
         />
       </label>
       {error ? <div className="callout" data-tone="warn"><span>{error}</span></div> : null}
-      <button className="btn btn-primary btn-block" onClick={() => void submit()} disabled={busy !== ''}>
+      <button className="btn btn-primary btn-inline" onClick={() => void submit()} disabled={busy !== ''}>
         {busy === 'in' ? 'بدخل…' : busy === 'up' ? 'بعمل الحساب…' : mode === 'in' ? 'دخول' : 'اعمل حساب'}
       </button>
       <p className="hint">
