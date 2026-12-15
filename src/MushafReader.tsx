@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { MushafTextPage } from './MushafTextPage';
+import { MushafImagePage } from './MushafImagePage';
 import { MUSHAF_TOTAL_PAGES } from './lib/mushafPages';
 import { pageOfAyah, toArabicDigits } from './lib/quran';
 import SURAHS from './data/surahs.json';
@@ -70,6 +70,7 @@ export function MushafReader({
   }, []);
 
   const wide = typeof window !== 'undefined' && window.innerWidth >= 900;
+  const zoom = prefs.zoom;
   // على اللابتوب بنعرض صفحتين متقابلين زي المصحف المفتوح، وعلى الموبايل صفحة واحدة.
   // بنسيب فراغ فوق وتحت بمقدار الأدوات العايمة، عشان أول وآخر سطر ميختفوش تحتها.
   const spread = wide && box.w >= 1000;
@@ -85,8 +86,8 @@ export function MushafReader({
   // فمفيش مساحات سودة على الجناب. لو طولها زاد عن الشاشة بتتزحلق لتحت بدل ما تتصغّر.
   // اللابتوب: صفحة أو صفحتين بالطول المتاح.
   // الصفحة بتاخد أكبر مقاس بيدخل في المساحة المتاحة، بنسبتها هي — القرار في MushafImagePage
-  const pageMaxW = box.w ? (spread ? (box.w - 24) / 2 : box.w) : 0;
-  const pageMaxH = availH;
+  const pageMaxW = box.w ? (spread ? (box.w - 24) / 2 : box.w) * zoom : 0;
+  const pageMaxH = availH * zoom;
 
   // ترتيب الصفحات المتقابلة: الزوجي على اليمين والفردي على الشمال، وصفحة ١ لوحدها
   const firstOfSpread = pageNo <= 1 ? 1 : pageNo % 2 === 0 ? pageNo : pageNo - 1;
@@ -147,11 +148,11 @@ export function MushafReader({
           {box.w > 0 ? (
             <div className={spread ? 'mfr-spread' : undefined}>
               {shown.map((n) => (
-                <MushafTextPage
+                <MushafImagePage
                   key={n}
                   pageNo={n}
-                  width={Math.round(pageMaxW)}
-                  height={Math.round(pageMaxH)}
+                  maxWidth={pageMaxW}
+                  maxHeight={pageMaxH}
                   tone={prefs.tone}
                   onAyah={(s, a) => onAyah?.(s, a, n)}
                 />
@@ -266,6 +267,15 @@ export function MushafReader({
                 <button className="btn btn-ghost btn-sm" type="button" onClick={() => void goAyah()}>روح</button>
               </div>
             </label>
+
+            <div className="field">
+              <span className="field-label">حجم الصفحة</span>
+              <div className="mfr-zoom">
+                <button className="icon-btn" type="button" aria-label="تصغير" onClick={() => onPrefs({ zoom: Math.max(0.7, Math.round((zoom - 0.1) * 10) / 10) })}>−</button>
+                <span className="hint num">{Math.round(zoom * 100)}%</span>
+                <button className="icon-btn" type="button" aria-label="تكبير" onClick={() => onPrefs({ zoom: Math.min(2, Math.round((zoom + 0.1) * 10) / 10) })}>+</button>
+              </div>
+            </div>
 
             <div className="field">
               <span className="field-label">لون الصفحة</span>
