@@ -349,7 +349,7 @@ export function QuranScreen({ state, onToast, jumpTo, onJumpDone }: { state: App
             صفحات {toArabicDigits((progress?.readPages ?? 0) + 1)}–{toArabicDigits(Math.min(TOTAL_PAGES, (progress?.readPages ?? 0) + 4))} · قرأت {toArabicDigits(progress?.readPages ?? 0)} من {toArabicDigits(TOTAL_PAGES)}
           </div>
         </div>
-        <button className="btn btn-primary btn-sm" onClick={() => { window.location.hash = '#/wird'; }}>افتح الورد</button>
+        <button className="btn btn-primary btn-sm btn-inline" onClick={() => { window.location.hash = '#/wird'; }}>افتح الورد</button>
       </div>
 
       {progress ? (
