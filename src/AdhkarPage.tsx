@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ADHKAR, ADHKAR_SOURCE, setLabel, type AdhkarKind } from './lib/adhkar';
 import { getMeta, setMeta } from './lib/db';
 import { todayKey } from './lib/dates';
+import { toArabicDigits } from './lib/quran';
 
 export function AdhkarPage({
   kind,
@@ -57,7 +58,7 @@ export function AdhkarPage({
         </button>
         <div style={{ flex: 1, minWidth: 0 }}>
           <h1 className="adhkar-title">{setLabel(kind)}</h1>
-          <p className="adhkar-sub num">{doneCount} من {items.length} · {pct}%</p>
+          <p className="adhkar-sub num">{toArabicDigits(doneCount)} من {toArabicDigits(items.length)} · {toArabicDigits(pct)}٪</p>
         </div>
       </header>
       <div className="adhkar-progress" aria-hidden="true">
@@ -75,9 +76,9 @@ export function AdhkarPage({
               </button>
               <div className="adhkar-foot">
                 <span className="adhkar-count" data-done={complete}>
-                  {complete ? 'تم ✓' : `${c} / ${d.count}`}
+                  {complete ? 'تم ✓' : `${toArabicDigits(c)} / ${toArabicDigits(d.count)}`}
                 </span>
-                {d.count > 1 ? <span className="adhkar-repeat num">×{d.count}</span> : null}
+                {d.count > 1 ? <span className="adhkar-repeat num">×{toArabicDigits(d.count)}</span> : null}
                 {c > 0 && !complete ? (
                   <button className="adhkar-undo" onClick={() => bump(d, -1)} type="button" aria-label="ناقص واحد">−</button>
                 ) : null}
@@ -92,7 +93,7 @@ export function AdhkarPage({
 
       <div className="adhkar-bar">
         <button className="btn btn-primary btn-block" onClick={onDone}>
-          {doneCount === items.length ? doneLabel : `خلصت (${doneCount}/${items.length})`}
+          {doneCount === items.length ? doneLabel : 'خلصت'}
         </button>
       </div>
     </div>
