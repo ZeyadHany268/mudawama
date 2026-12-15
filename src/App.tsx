@@ -12,7 +12,7 @@ import {
   weekdayAverages, weeklyTrend, weakestHabit, PROSE_MIN_RECORDED_DAYS
 } from './lib/stats';
 import { arabicDate, greeting, hijriDate, todayKey, WEEK_LABEL, WEEK_SHORT } from './lib/dates';
-import { KIND_COLOR, KIND_LABEL, KIND_ONE, KINDS, type Habit, type HabitKind } from './lib/types';
+import { KIND_COLOR, KIND_ONE, KINDS, type Habit, type HabitKind } from './lib/types';
 import { Bars, Check, Heatmap, IconBook, IconChart, IconGear, IconList, IconToday, Ring, Sheet, Spark, Toast } from './components';
 import { Glyph, GLYPH_KEYS } from './Glyph';
 import * as sync from './lib/sync';
