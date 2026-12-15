@@ -149,15 +149,16 @@ export function habitSummary(habit: Habit, index: EntryIndex): HabitSummary {
   const created = dayKey(new Date(habit.createdAt));
   const available30 = days.filter((d) => d >= created).length || 1;
   const available7 = days.slice(-7).filter((d) => d >= created).length || 1;
+  // عدد أيام العادة دي بس، مش كل التسجيلات في التطبيق
   let total = 0;
-  for (const [, v] of index) if (v > 0) total++;
+  for (const [key, v] of index) if (v > 0 && key.startsWith(`${habit.id}|`)) total++;
   return {
     habit,
     current: s.current,
     best: s.best,
     rate30: hit30 / available30,
     rate7: hit7 / available7,
-    total: Math.round(total / Math.max(1, activeHabits([habit]).length)),
+    total,
     last30,
     spark: last30
   };
