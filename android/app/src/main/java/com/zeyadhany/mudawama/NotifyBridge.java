@@ -31,8 +31,10 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 @CapacitorPlugin(name = "NotifyDiag")
 public class NotifyBridge extends Plugin {
 
-    public static final String CHANNEL_ID = "adhan";
+    public static final String CHANNEL_ID = "adhan-v2";
     public static final String CHANNEL_NAME = "الأذان";
+    /** قناة التنبيه اللي قبل الأذان — من غير صوت. */
+    public static final String HEADS_UP_CHANNEL_ID = "adhan-soon-v2";
 
     /** بتتعمل مرة واحدة من غير ما نلمس قناة موجودة، عشان الصوت ما يتغيّرش لو المستخدم ظبطه. */
     public static void ensureChannel(Context ctx) {
@@ -54,6 +56,13 @@ public class NotifyBridge extends Plugin {
             channel.setSound(sound, attrs);
         }
         nm.createNotificationChannel(channel);
+
+        if (nm.getNotificationChannel(HEADS_UP_CHANNEL_ID) == null) {
+            NotificationChannel soon = new NotificationChannel(HEADS_UP_CHANNEL_ID, "تنبيه قبل الأذان", NotificationManager.IMPORTANCE_HIGH);
+            soon.setDescription("تنبيه قبل الأذان بخمس أو عشر دقايق");
+            soon.enableVibration(true);
+            nm.createNotificationChannel(soon);
+        }
     }
 
     private boolean notificationsAllowed() {
@@ -165,8 +174,13 @@ public class NotifyBridge extends Plugin {
         ensureChannel(ctx);
         JSONArray list = call.getArray("alarms");
         if (list == null) list = new JSONArray();
+        // القايمة الجديدة جاهزة في إيدينا، فمسح القديمة آمن: بيمنع منبه اتقفل
+        // من إنه يفضل متسلّح من الجدولة اللي قبلها.
+        AlarmScheduler.cancelAll(ctx);
         AlarmScheduler.save(ctx, list);
         long[] res = AlarmScheduler.armAll(ctx);
+        AlarmScheduler.log(ctx, "app", res[0], res[1], "");
+        AlarmKeeperWorker.ensureScheduled(ctx);
         JSObject out = statusObject();
         out.put("armed", res[0]);
         out.put("nextAt", res[1]);
@@ -212,6 +226,11 @@ public class NotifyBridge extends Plugin {
         }
         out.put("channelSound", sound);
         out.put("channelImportance", importance);
+        org.json.JSONObject log = AlarmScheduler.lastLog(ctx);
+        out.put("lastAt", log.optLong("at", 0));
+        out.put("lastArmed", log.optInt("armed", 0));
+        out.put("lastFrom", log.optString("from", ""));
+        out.put("lastNote", log.optString("note", ""));
         call.resolve(out);
     }
 

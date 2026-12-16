@@ -824,6 +824,14 @@ function NotifyDiagCard({ onToast }: { onToast: (m: string) => void }) {
             {st === null ? '—' : `${toArabicDigits(String(st.armed ?? 0))} · الجاي ${nextLabel}`}
           </span>
         </div>
+        <div className="row-between" style={{ padding: '6px 0' }}>
+          <span className="hint">آخر جدولة</span>
+          <span className="hint num" style={{ color: 'var(--ink-2)' }}>
+            {st === null || !st.lastAt
+              ? '—'
+              : `${toArabicDigits(String(new Date(st.lastAt).getHours()).padStart(2, '0'))}:${toArabicDigits(String(new Date(st.lastAt).getMinutes()).padStart(2, '0'))} · ${toArabicDigits(String(st.lastArmed ?? 0))} منبه`}
+          </span>
+        </div>
 
         {st && st.exact === false ? (
           <button

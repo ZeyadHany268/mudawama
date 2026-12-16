@@ -21,6 +21,11 @@ export interface NotifyStatus {
   nextAt?: number;
   channelSound?: boolean;
   channelImportance?: number;
+  /** آخر محاولة جدولة */
+  lastAt?: number;
+  lastArmed?: number;
+  lastFrom?: string;
+  lastNote?: string;
 }
 
 interface NotifyDiagPlugin {

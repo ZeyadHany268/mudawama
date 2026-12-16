@@ -26,6 +26,28 @@ interface AlarmBridgePlugin {
   cancelAll(): Promise<void>;
 }
 
+/** آخر قايمة اتبنت — بنسلّح منها على طول لو الشبكة قطعت في المرة الجاية. */
+const CACHE_KEY = 'mudawama:alarms';
+
+function readCache(): NativeAlarm[] {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    if (!raw) return [];
+    const list = JSON.parse(raw) as NativeAlarm[];
+    return Array.isArray(list) ? list.filter((a) => a && a.at > Date.now()) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeCache(list: NativeAlarm[]): void {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify(list));
+  } catch {
+    /* المخزن ممتلئ أو مقفول */
+  }
+}
+
 const AlarmBridge = registerPlugin<AlarmBridgePlugin>('NotifyDiag');
 
 const IDS: Record<string, number> = { Fajr: 101, Dhuhr: 102, Asr: 103, Maghrib: 104, Isha: 105, Morning: 106, Evening: 107, Wird: 108 };
@@ -36,8 +58,10 @@ function shift(date: Date, minutes: number): Date {
 
 export type ReminderResult = 'native' | 'web' | 'denied' | 'error' | 'inexact';
 
-const CHANNEL = 'adhan';
-const HEADS_UP_CHANNEL = 'adhan-soon';
+// قنوات بإصدار جديد: القناة القديمة لو اتخلقت مرة من غير صوت، أندرويد بيحتفظ
+// بإعداداتها للأبد — فإصدار جديد بيضمن إن الأذان بصوت على أي جهاز.
+const CHANNEL = 'adhan-v2';
+const HEADS_UP_CHANNEL = 'adhan-soon-v2';
 
 /** أسبوعين قدام. */
 const DAYS_AHEAD = 14;
@@ -143,8 +167,10 @@ export async function syncNativeReminders(prefs: PrayerPrefs): Promise<ReminderR
     }
     await ensureChannels(prefs.adhanSound !== false);
 
-    const alarms = await buildAlarms(prefs);
-    if (alarms.length === 0) return 'native';
+    // لو الشبكة قطعت، بنسلّح آخر قايمة محفوظة بدل ما نسيبه من غير منبهات
+    let alarms = await buildAlarms(prefs);
+    if (alarms.length === 0) alarms = readCache();
+    if (alarms.length > 0) writeCache(alarms);
 
     // بنلغي منبهات البلجن القديمة مرة واحدة، عشان مايجيش إشعارين لنفس الصلاة
     try {

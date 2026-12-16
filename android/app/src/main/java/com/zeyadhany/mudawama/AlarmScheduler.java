@@ -21,6 +21,7 @@ public class AlarmScheduler {
 
     private static final String PREFS = "mudawama_alarms";
     private static final String KEY = "alarms";
+    private static final String LOG = "log";
 
     public static SharedPreferences prefs(Context ctx) {
         return ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
@@ -36,6 +37,30 @@ public class AlarmScheduler {
             return new JSONArray(raw);
         } catch (JSONException e) {
             return new JSONArray();
+        }
+    }
+
+    /** سجل آخر محاولة جدولة: عشان كارت التشخيص يقول بالظبط حصل إيه. */
+    public static synchronized void log(Context ctx, String from, int armed, long next, String note) {
+        try {
+            JSONObject o = new JSONObject();
+            o.put("at", System.currentTimeMillis());
+            o.put("from", from);
+            o.put("armed", armed);
+            o.put("next", next);
+            o.put("note", note == null ? "" : note);
+            prefs(ctx).edit().putString(LOG, o.toString()).apply();
+        } catch (Exception ignored) {
+        }
+    }
+
+    public static synchronized JSONObject lastLog(Context ctx) {
+        try {
+            String raw = prefs(ctx).getString(LOG, "");
+            if (raw == null || raw.isEmpty()) return new JSONObject();
+            return new JSONObject(raw);
+        } catch (Exception e) {
+            return new JSONObject();
         }
     }
 
