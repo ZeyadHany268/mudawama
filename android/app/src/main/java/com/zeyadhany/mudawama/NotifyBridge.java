@@ -179,7 +179,7 @@ public class NotifyBridge extends Plugin {
         AlarmScheduler.cancelAll(ctx);
         AlarmScheduler.save(ctx, list);
         long[] res = AlarmScheduler.armAll(ctx);
-        AlarmScheduler.log(ctx, "app", res[0], res[1], "");
+        AlarmScheduler.log(ctx, "app", (int) res[0], res[1], "");
         AlarmKeeperWorker.ensureScheduled(ctx);
         JSObject out = statusObject();
         out.put("armed", res[0]);

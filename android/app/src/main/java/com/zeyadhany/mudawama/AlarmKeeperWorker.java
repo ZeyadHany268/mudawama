@@ -50,7 +50,7 @@ public class AlarmKeeperWorker extends Worker {
             if (o.optLong("at", 0) > now) future++;
         }
         long[] res = AlarmScheduler.armAll(ctx);
-        AlarmScheduler.log(ctx, "keeper", res[0], res[1], future == 0 ? "مفيش منبهات مخزّنة" : "");
+        AlarmScheduler.log(ctx, "keeper", (int) res[0], res[1], future == 0 ? "مفيش منبهات مخزّنة" : "");
         return Result.success();
     }
 }
