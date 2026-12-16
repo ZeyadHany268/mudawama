@@ -126,6 +126,26 @@ public class AlarmScheduler {
         }
     }
 
+    /** عدد المنبهات اللي فعلاً موجودة في النظام (مش المخزّنة بس). */
+    public static int countInOs(Context ctx) {
+        JSONArray list = load(ctx);
+        long now = System.currentTimeMillis();
+        int count = 0;
+        for (int i = 0; i < list.length(); i++) {
+            JSONObject o = list.optJSONObject(i);
+            if (o == null) continue;
+            long at = o.optLong("at", 0);
+            int id = o.optInt("id", 0);
+            if (id == 0 || at <= now) continue;
+            Intent probe = new Intent(ctx, AlarmReceiver.class);
+            int flags = PendingIntent.FLAG_NO_CREATE;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
+            PendingIntent pi = PendingIntent.getBroadcast(ctx, id, probe, flags);
+            if (pi != null) count++;
+        }
+        return count;
+    }
+
     public static void cancelAll(Context ctx) {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         JSONArray list = load(ctx);

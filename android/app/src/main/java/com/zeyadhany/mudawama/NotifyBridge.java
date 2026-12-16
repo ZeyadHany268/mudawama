@@ -188,6 +188,13 @@ public class NotifyBridge extends Plugin {
         call.resolve(out);
     }
 
+    /** تسجيل سبب فشل الجدولة عشان يظهر في الكارت بدل ما يفضل سر. */
+    @PluginMethod
+    public void log(PluginCall call) {
+        AlarmScheduler.log(getContext(), "js", 0, 0, call.getString("note", ""));
+        call.resolve();
+    }
+
     @PluginMethod
     public void cancelAll(PluginCall call) {
         AlarmScheduler.cancelAll(getContext());
@@ -213,6 +220,8 @@ public class NotifyBridge extends Plugin {
             if (next == 0 || at < next) next = at;
         }
         out.put("armed", future);
+        out.put("stored", list.length());
+        out.put("osArmed", AlarmScheduler.countInOs(ctx));
         out.put("nextAt", next);
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         boolean sound = false;

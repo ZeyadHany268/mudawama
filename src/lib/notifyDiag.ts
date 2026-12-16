@@ -17,6 +17,10 @@ export interface NotifyStatus {
   model?: string;
   /** عدد المنبهات المتظبطة على مستوى النظام */
   armed?: number;
+  /** المخزّن في التطبيق */
+  stored?: number;
+  /** الموجود فعلاً في AlarmManager */
+  osArmed?: number;
   /** وقت أقرب منبه (ms) */
   nextAt?: number;
   channelSound?: boolean;

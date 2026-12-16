@@ -30,6 +30,54 @@ function clean(t: string): string {
   return t.replace(/\s*\(.*\)\s*$/, '').trim();
 }
 
+/** fetch بحد زمني: لو الشبكة معلّقة مانقفش مستنيين للأبد. */
+async function fetchJson(url: string, ms = 8000): Promise<unknown> {
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), ms) : null;
+  try {
+    const res = await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
+    if (!res.ok) throw new Error(`Prayer API ${res.status}`);
+    return await res.json();
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+/**
+ * مواقيت شهر كامل في طلب واحد. الجدولة بتحتاج ١٤ يوم، وطلب واحد أسرع وأثبت
+ * من ١٤ طلب، ولو فشل بنرجع للطريقة اليومية.
+ */
+export async function timingsForMonth(lat: number, lon: number, method: number, year: number, month: number): Promise<DayTimes[]> {
+  const key = `prayer-month:${lat.toFixed(3)}:${lon.toFixed(3)}:${method}:${year}-${month}`;
+  let hit: CacheRow | undefined;
+  try {
+    hit = (await getAll<CacheRow>(STORE_CACHE)).find((r) => r.key === key);
+  } catch {
+    hit = undefined;
+  }
+  if (hit && Date.now() - hit.at < DAY) return hit.value as unknown as DayTimes[];
+  const url = `${API}/calendar/${year}/${month}?latitude=${lat}&longitude=${lon}&method=${method}`;
+  try {
+    const json = (await fetchJson(url)) as { data?: { timings: Record<string, string>; date: { gregorian: { date: string } } }[] };
+    const days = Array.isArray(json.data) ? json.data : [];
+    const out: DayTimes[] = [];
+    for (const d of days) {
+      const g = d.date?.gregorian?.date;
+      if (!g) continue;
+      const [dd, mm, yy] = g.split('-');
+      const times: Record<string, string> = {};
+      for (const p of PRAYERS) times[p.key] = clean(d.timings[p.key] ?? '');
+      out.push({ date: `${yy}-${mm}-${dd}`, timezone: (d as unknown as { meta?: { timezone?: string } }).meta?.timezone ?? '', times });
+    }
+    if (out.length === 0) throw new Error('empty calendar');
+    await put(STORE_CACHE, { key, value: out as unknown as DayTimes, at: Date.now() });
+    return out;
+  } catch (e) {
+    if (hit) return hit.value as unknown as DayTimes[];
+    throw e;
+  }
+}
+
 export async function timingsFor(lat: number, lon: number, method: number, dateKey: string): Promise<DayTimes> {
   const [y, m, d] = dateKey.split('-');
   const key = `prayer:${lat.toFixed(3)}:${lon.toFixed(3)}:${method}:${dateKey}`;
@@ -43,9 +91,7 @@ export async function timingsFor(lat: number, lon: number, method: number, dateK
 
   const url = `${API}/timings/${d}-${m}-${y}?latitude=${lat}&longitude=${lon}&method=${method}`;
   try {
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`Prayer API ${res.status}`);
-    const json = (await res.json()) as { data: { timings: Record<string, string>; meta: { timezone: string } } };
+    const json = (await fetchJson(url)) as { data: { timings: Record<string, string>; meta: { timezone: string } } };
     const times: Record<string, string> = {};
     for (const p of PRAYERS) times[p.key] = clean(json.data.timings[p.key] ?? '');
     const value: DayTimes = { date: dateKey, timezone: json.data.meta.timezone, times };

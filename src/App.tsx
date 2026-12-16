@@ -821,7 +821,9 @@ function NotifyDiagCard({ onToast }: { onToast: (m: string) => void }) {
         <div className="row-between" style={{ padding: '6px 0' }}>
           <span className="hint">منبهات متظبطة</span>
           <span className="hint num" style={{ color: 'var(--ink-2)' }}>
-            {st === null ? '—' : `${toArabicDigits(String(st.armed ?? 0))} · الجاي ${nextLabel}`}
+            {st === null
+              ? '—'
+              : `${toArabicDigits(String(st.osArmed ?? 0))} في النظام · ${toArabicDigits(String(st.armed ?? 0))} محفوظ · الجاي ${nextLabel}`}
           </span>
         </div>
         <div className="row-between" style={{ padding: '6px 0' }}>
@@ -1184,7 +1186,8 @@ export default function App() {
 
   // إشعارات حقيقية على أندرويد: بنعيد الجدولة كل مرة التطبيق يفتح، فالتوقيت يفضل مطابق للمواقيت.
   useEffect(() => {
-    if (!state.settings.welcomed) return;
+    // الجدولة مالهاش علاقة بإنه سجّل أو لأ: بتشتغل أول ما التطبيق يبقى جاهز
+    if (!state.ready) return;
     void syncNativeReminders(state.settings.prayer).then((r) => {
       // أندرويد بيرفض المنبه الدقيق لو الإذن مقفول، والأذان ساعتها ممكن يتأخر
       if (r === 'inexact' && !warnedInexact.current) {
@@ -1193,7 +1196,18 @@ export default function App() {
       }
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.settings.welcomed, state.settings.prayer]);
+  }, [state.ready, state.settings.prayer]);
+
+  // كل مرة يرجع للتطبيق من الخلفية بنعيد التسليح — أرخص وأضمن من إننا نستنى الفتحة الجاية
+  useEffect(() => {
+    if (!state.ready) return;
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void syncNativeReminders(state.settings.prayer);
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.ready, state.settings.prayer]);
 
   useEffect(() => {
     if (!toast) return;
