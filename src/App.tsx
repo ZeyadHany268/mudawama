@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
-import { askExactAlarms, hasNotifyDiag, notifyStatus, notifyTest, openNotifySettings, type NotifyStatus } from './lib/notifyDiag';
+import {
+  askExactAlarms, hasNotifyDiag, notifyStatus, notifyTest, openAutostart, openBatterySettings,
+  openNotifySettings, type NotifyStatus
+} from './lib/notifyDiag';
 import { cachedPageCount, downloadAllPages, MUSHAF_ALL_BYTES, MUSHAF_TOTAL_PAGES } from './lib/mushafPages';
 import { toArabicDigits } from './lib/quran';
 import {
@@ -766,16 +769,16 @@ function NotifyDiagCard({ onToast }: { onToast: (m: string) => void }) {
     }
     setBusy(true);
     try {
-      const r = await notifyTest(10);
+      const r = await notifyTest(120);
       setSt(r);
       if (!r.scheduled) {
         await openNotifySettings();
         onToast('إذن الإشعارات مقفول — فتحتلك إعدادات التطبيق');
       } else {
-        onToast('الإشعار جاي بعد ١٠ ثواني — اقفل الشاشة واستنى');
+        onToast('الإشعار جاي بعد دقيقتين — اقفل التطبيق من الريسنت وقفل الشاشة');
       }
     } catch {
-      onToast('مش قادر أبعت الإشعار التجريبي');
+      onToast('مش قادر أجدول الإشعار التجريبي');
     } finally {
       setBusy(false);
     }
@@ -801,29 +804,66 @@ function NotifyDiagCard({ onToast }: { onToast: (m: string) => void }) {
     </div>
   );
 
+  const nextAt = st?.nextAt ? new Date(st.nextAt) : null;
+  const nextLabel = nextAt
+    ? `${toArabicDigits(String(nextAt.getHours()).padStart(2, '0'))}:${toArabicDigits(String(nextAt.getMinutes()).padStart(2, '0'))} · ${nextAt.getDate()}/${nextAt.getMonth() + 1}`
+    : '—';
+
   return (
     <section className="section">
       <div className="panel">
         <div className="panel-head"><h2 className="panel-title">الإشعارات</h2></div>
         {row('إذن الإشعارات', st?.notifications)}
-        {row('الأذونات الدقيقة (exact alarms)', st?.exact)}
+        {row('المنبهات الدقيقة', st?.exact)}
         {row('قناة الأذان', st?.channel)}
+        {row('صوت القناة', st?.channelSound)}
+        {row('مستثنى من ترشيد البطارية', st?.batteryExempt)}
+        <div className="row-between" style={{ padding: '6px 0' }}>
+          <span className="hint">منبهات متظبطة</span>
+          <span className="hint num" style={{ color: 'var(--ink-2)' }}>
+            {st === null ? '—' : `${toArabicDigits(String(st.armed ?? 0))} · الجاي ${nextLabel}`}
+          </span>
+        </div>
+
         {st && st.exact === false ? (
           <button
             className="btn btn-primary btn-block mt-3"
             onClick={async () => {
               await askExactAlarms();
               refresh();
-              onToast('رجّع للإعدادات دي لو الإذن لسه مقفول');
             }}
           >
             افتح إذن المنبهات الدقيقة
           </button>
         ) : null}
-        <button className="btn btn-ghost btn-block mt-3" onClick={() => void run()} disabled={busy}>
-          {busy ? 'بيتبعت…' : 'جرّب إشعار'}
+        {st && st.batteryExempt === false ? (
+          <button
+            className="btn btn-ghost btn-block mt-3"
+            onClick={async () => {
+              await openBatterySettings();
+              onToast('اختار «بدون قيود» أو «غير مقيّد» للتطبيق');
+            }}
+          >
+            استثني التطبيق من ترشيد البطارية
+          </button>
+        ) : null}
+        <button
+          className="btn btn-ghost btn-block mt-3"
+          onClick={async () => {
+            await openAutostart();
+            onToast('شغّل «التشغيل التلقائي» للتطبيق لو الشاشة دي فيها الخيار');
+          }}
+        >
+          التشغيل التلقائي (شاومي/أوبو/فيفو/سامسونج)
         </button>
-        <p className="hint mt-3">هيوصل بعد ١٠ ثواني على نفس قناة التذكيرات. اقفل الشاشة واستنى.</p>
+
+        <button className="btn btn-primary btn-block mt-3" onClick={() => void run()} disabled={busy}>
+          {busy ? 'بيتبعت…' : 'جرّب إشعار بعد دقيقتين'}
+        </button>
+        <p className="hint mt-3">
+          عشان تتأكد إنه شغال والتطبيق مقفول: دوس الزرار، وبعدين اقفل التطبيق من قائمة التطبيقات الأخيرة، واقفل الشاشة.
+          لو الإشعار وصلك والتطبيق مقفول يبقى المنبه شغال.
+        </p>
       </div>
     </section>
   );

@@ -11,18 +11,34 @@ export interface NotifyStatus {
   exactUsed?: boolean;
   seconds?: number;
   reason?: string;
+  /** استثناء من ترشيد البطارية */
+  batteryExempt?: boolean;
+  manufacturer?: string;
+  model?: string;
+  /** عدد المنبهات المتظبطة على مستوى النظام */
+  armed?: number;
+  /** وقت أقرب منبه (ms) */
+  nextAt?: number;
+  channelSound?: boolean;
+  channelImportance?: number;
 }
 
 interface NotifyDiagPlugin {
   status(): Promise<NotifyStatus>;
+  diag(): Promise<NotifyStatus>;
   test(options: { seconds: number }): Promise<NotifyStatus>;
   openSettings(): Promise<void>;
+  openBattery(): Promise<void>;
+  openAutostart(): Promise<void>;
+  cancelAll(): Promise<void>;
 }
 
 const NotifyDiag = registerPlugin<NotifyDiagPlugin>('NotifyDiag');
 
 export const hasNotifyDiag = () => Capacitor.isNativePlatform();
-export const notifyStatus = () => NotifyDiag.status();
+export const notifyStatus = () => NotifyDiag.diag();
+export const openBatterySettings = () => NotifyDiag.openBattery();
+export const openAutostart = () => NotifyDiag.openAutostart();
 export const notifyTest = (seconds = 10) => NotifyDiag.test({ seconds });
 export const openNotifySettings = () => NotifyDiag.openSettings();
 

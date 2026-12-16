@@ -225,10 +225,6 @@ export function PrayerCard({ state, onToast }: { state: AppState; onToast: (m: s
             </div>
           </div>
 
-          <p className="hint">
-            على أندرويد الأذان بيشتغل من إشعار صوتي، وبيحترم وضع الصامت زي أي إشعار تاني. على الويب المتصفح مش بيسمح بصوت
-            والتطبيق مقفول، فبيوصلك تنبيه والتطبيق مفتوح بس.
-          </p>
         </div>
       ) : null}
     </div>

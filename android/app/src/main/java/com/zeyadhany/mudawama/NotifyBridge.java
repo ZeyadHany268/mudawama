@@ -10,7 +10,10 @@ import android.content.pm.PackageManager;
 import android.media.AudioAttributes;
 import android.net.Uri;
 import android.os.Build;
+import android.os.PowerManager;
 import android.provider.Settings;
+
+import org.json.JSONArray;
 
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
@@ -81,6 +84,11 @@ public class NotifyBridge extends Plugin {
         out.put("exact", exactAllowed());
         out.put("channel", channelExists());
         out.put("sdk", Build.VERSION.SDK_INT);
+        out.put("manufacturer", Build.MANUFACTURER);
+        out.put("model", Build.MODEL);
+        PowerManager pm = (PowerManager) getContext().getSystemService(Context.POWER_SERVICE);
+        boolean ignoring = pm != null && pm.isIgnoringBatteryOptimizations(getContext().getPackageName());
+        out.put("batteryExempt", ignoring);
         return out;
     }
 
@@ -90,7 +98,7 @@ public class NotifyBridge extends Plugin {
         call.resolve(statusObject());
     }
 
-    /** إشعار تجريبي بعد عدد ثواني محدد، بنفس القناة وبنفس طريقة التذكيرات. */
+    /** إشعار تجريبي بعد عدد ثواني محدد — بنفس مسار المنبه الحقيقي بالظبط. */
     @PluginMethod
     public void test(PluginCall call) {
         Context ctx = getContext();
@@ -115,28 +123,13 @@ public class NotifyBridge extends Plugin {
             return;
         }
 
-        Intent intent = new Intent(ctx, TestNotifyReceiver.class);
-        intent.putExtra("channel", CHANNEL_ID);
-        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
-        PendingIntent pi = PendingIntent.getBroadcast(ctx, 4242, intent, flags);
-
         long at = System.currentTimeMillis() + seconds * 1000L;
-        boolean exact = exactAllowed();
-        try {
-            if (exact) {
-                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
-            } else {
-                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
-            }
-        } catch (SecurityException e) {
-            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
-            exact = false;
-        }
+        AlarmScheduler.arm(ctx, am, 4242, at, "مُداومة",
+                "إشعار تجريبي — لو وصلك والتطبيق مقفول يبقى المنبه شغال ✓", CHANNEL_ID);
 
         JSObject out = statusObject();
         out.put("scheduled", true);
-        out.put("exactUsed", exact);
+        out.put("exactUsed", AlarmScheduler.canExact(ctx));
         out.put("seconds", seconds);
         call.resolve(out);
     }
@@ -161,6 +154,132 @@ public class NotifyBridge extends Plugin {
             fallback.setData(Uri.parse("package:" + ctx.getPackageName()));
             fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             ctx.startActivity(fallback);
+        }
+        call.resolve();
+    }
+
+    /** جدولة قائمة منبهات جاية من الويب: {id, at (ms), title, body, channel}. */
+    @PluginMethod
+    public void schedule(PluginCall call) {
+        Context ctx = getContext();
+        ensureChannel(ctx);
+        JSONArray list = call.getArray("alarms");
+        if (list == null) list = new JSONArray();
+        AlarmScheduler.save(ctx, list);
+        long[] res = AlarmScheduler.armAll(ctx);
+        JSObject out = statusObject();
+        out.put("armed", res[0]);
+        out.put("nextAt", res[1]);
+        out.put("exactUsed", AlarmScheduler.canExact(ctx));
+        call.resolve(out);
+    }
+
+    @PluginMethod
+    public void cancelAll(PluginCall call) {
+        AlarmScheduler.cancelAll(getContext());
+        call.resolve();
+    }
+
+    /** تشخيص كامل: إذن الإشعارات، المنبهات الدقيقة، استثناء البطارية، وعدد المنبهات المتظبطة. */
+    @PluginMethod
+    public void diag(PluginCall call) {
+        Context ctx = getContext();
+        ensureChannel(ctx);
+        JSObject out = statusObject();
+        JSONArray list = AlarmScheduler.load(ctx);
+        long now = System.currentTimeMillis();
+        int future = 0;
+        long next = 0;
+        for (int i = 0; i < list.length(); i++) {
+            org.json.JSONObject o = list.optJSONObject(i);
+            if (o == null) continue;
+            long at = o.optLong("at", 0);
+            if (at <= now) continue;
+            future++;
+            if (next == 0 || at < next) next = at;
+        }
+        out.put("armed", future);
+        out.put("nextAt", next);
+        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+        boolean sound = false;
+        int importance = -1;
+        if (nm != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel ch = nm.getNotificationChannel(CHANNEL_ID);
+            if (ch != null) {
+                sound = ch.getSound() != null;
+                importance = ch.getImportance();
+            }
+        }
+        out.put("channelSound", sound);
+        out.put("channelImportance", importance);
+        call.resolve(out);
+    }
+
+    /** استثناء من ترشيد البطارية — من غيره أندرويد بيأجّل المنبهات على أجهزة كتير. */
+    @PluginMethod
+    public void openBattery(PluginCall call) {
+        Context ctx = getContext();
+        PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
+        if (pm != null && pm.isIgnoringBatteryOptimizations(ctx.getPackageName())) {
+            call.resolve();
+            return;
+        }
+        Intent intent = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+        intent.setData(Uri.parse("package:" + ctx.getPackageName()));
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            ctx.startActivity(intent);
+        } catch (Exception e) {
+            Intent fallback = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
+            fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try {
+                ctx.startActivity(fallback);
+            } catch (Exception ignored) {
+            }
+        }
+        call.resolve();
+    }
+
+    /**
+     * شاشة «التشغيل التلقائي» عند الشركات (شاومي، أوبو، فيفو، هواوي، سامسونج).
+     * من غيرها بعض الأجهزة بتقتل التطبيق ومنبهاته بعد شوية.
+     */
+    @PluginMethod
+    public void openAutostart(PluginCall call) {
+        Context ctx = getContext();
+        String[][] targets = new String[][]{
+                {"com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"},
+                {"com.letv.android.letvsafe", "com.letv.android.letvsafe.AutobootManageActivity"},
+                {"com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"},
+                {"com.huawei.systemmanager", "com.huawei.systemmanager.optimize.process.ProtectActivity"},
+                {"com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity"},
+                {"com.coloros.safecenter", "com.coloros.safecenter.startupapp.StartupAppListActivity"},
+                {"com.oppo.safe", "com.oppo.safe.permission.startup.StartupAppListActivity"},
+                {"com.iqoo.secure", "com.iqoo.secure.ui.phoneoptimize.AddWhiteListActivity"},
+                {"com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"},
+                {"com.oneplus.security", "com.oneplus.security.chainlaunch.view.ChainLaunchAppListActivity"},
+                {"com.samsung.android.lool", "com.samsung.android.sm.ui.battery.BatteryActivity"},
+                {"com.samsung.android.sm", "com.samsung.android.sm.ui.battery.BatteryActivity"}
+        };
+        for (String[] t : targets) {
+            try {
+                Intent i = new Intent();
+                i.setClassName(t[0], t[1]);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                if (ctx.getPackageManager().resolveActivity(i, 0) != null) {
+                    ctx.startActivity(i);
+                    call.resolve();
+                    return;
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        Intent details = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+        details.setData(Uri.parse("package:" + ctx.getPackageName()));
+        details.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            ctx.startActivity(details);
+        } catch (Exception ignored) {
         }
         call.resolve();
     }

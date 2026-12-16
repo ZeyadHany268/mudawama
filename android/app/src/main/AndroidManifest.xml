@@ -49,6 +49,25 @@
         <receiver
             android:name=".TestNotifyReceiver"
             android:exported="false" />
+
+        <!-- المنبه نفسه: بيصحّي العملية وينشر الإشعار والتطبيق مقفول -->
+        <receiver
+            android:name=".AlarmReceiver"
+            android:exported="false" />
+
+        <!-- بعد الريستارت أو تحديث التطبيق أو تغيير الوقت: بنرجّع المنبهات من المخزون -->
+        <receiver
+            android:name=".BootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
     </application>
 
     <!-- Permissions -->
@@ -60,4 +79,6 @@
     <!-- منبهات دقيقة بدون ما المستخدم يفتح إعدادات خاصة: تطبيق مواقيت صلاة -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- استثناء من ترشيد البطارية: من غيره أندرويد بيأجّل المنبهات -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 </manifest>

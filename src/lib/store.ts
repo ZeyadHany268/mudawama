@@ -119,6 +119,13 @@ export async function initStore(): Promise<void> {
     }
   });
 
+  // أول مرة: الصلوات الخمس مفعّلة للإشعار. لو المستخدم قفل واحدة بنفسه المفتاح
+  // بيفضل موجود بقيمة false فمش بنلمسه — التغيير ده بس لما الخريطة فاضية خالص.
+  const notifyMap = settings?.prayer?.notify ?? {};
+  if (Object.keys(notifyMap).length === 0) {
+    await updateSettings({ prayer: { notify: { Fajr: true, Dhuhr: true, Asr: true, Maghrib: true, Isha: true } } });
+  }
+
   await dedupeDefaultHabits();
 }
 
