@@ -210,7 +210,17 @@ export async function syncNativeReminders(prefs: PrayerPrefs): Promise<ReminderR
     }
     await ensureChannels(prefs.adhanSound !== false);
 
-    const alarms = await buildAlarms(prefs);
+    // مهلة على القايمة كلها: لو الشبكة بطيئة أو معلّقة مانقفش مستنيين —
+    // بنسلّح الكاش ونسجّل السبب بدل ما نفضل من غير منبهات ولا أثر.
+    const built = await Promise.race([
+      buildAlarms(prefs),
+      new Promise<NativeAlarm[]>((resolve) => setTimeout(() => resolve([]), 15000))
+    ]);
+    const alarms = built.length > 0 ? built : cached;
+    if (built.length === 0 && cached.length > 0) {
+      await AlarmBridge.log({ note: 'الشبكة بطيئة — اتسلّح من الكاش' });
+      return 'native';
+    }
     if (alarms.length === 0) {
       if (cached.length === 0) {
         await AlarmBridge.log({ note: 'مفيش مواقيت ولا كاش' });
